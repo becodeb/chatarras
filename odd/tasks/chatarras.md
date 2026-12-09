@@ -287,6 +287,7 @@ TDD: **off** (no project configuration). Each task runs functional checks: `node
   - Protocol: `docs/api.md`. Numbers decided: SÚPER bar 8 (6 with Batería), bot SÚPER times in the doc, late join 3 boxes, 1 box per team at each tournament pit stop, protection 15 s, revenge 20 s.
   - Risks: the tournament includes teams connected or seen in the last 2 minutes; bots can be fought again for a box in `liga` and `clase` (as the design says), so boxes can be farmed.
 - 2026-12-09 15:30 UTC: automatic clock schedule (reset 13:20, llegada 13:30, liga 13:42, clase 13:57, torneo 14:05 ART; `CLASS_START`, `autoOn/autoOff`), tournament pits 45 s / 20 s, persistence test and fight-overlay watchdog, llegada tutorial carousel with schedule in the top bar. `node --test test/*.test.mjs`: 59/59; both smokes pass.
+- 2026-12-09 ~13:00 ART (branch torneo-vivo): live parallel tournament (a whole round fights at once, own fight at 10 Hz, others at 5 Hz; students out of a fight see a grid of live fights, projector shows 1 / 2x2 / 3x3 / 4x4 tiles plus the bracket), challenges also in liga (Robots / Compañeros tabs), endless "Robot sorpresa N" bots after the 7th (`generateBot` in parts.js), and a 3-minute countdown to the torneo on students and projector. Tests, docs/api.md and both smokes updated.
 
 ## Next step
 
