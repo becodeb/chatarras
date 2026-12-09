@@ -18,7 +18,7 @@ const BASE = `http://127.0.0.1:${PORT}`;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const log = (...a) => console.log(...a);
 
-const server = spawn('node', ['server.mjs'], { cwd: ROOT, env: { ...process.env, PORT: String(PORT), FAST: FAST ? '1' : '0', TICK_MS: '25' }, stdio: 'ignore' });
+const server = spawn('node', ['server.mjs'], { cwd: ROOT, env: { ...process.env, PORT: String(PORT), FAST: FAST ? '1' : '0', TICK_MS: '25', CLASS_AUTO: '0' }, stdio: 'ignore' });
 let browser = null;
 const errors = [];
 let failed = false;

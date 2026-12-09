@@ -29,11 +29,13 @@ app.innerHTML = `
   <header class="top">
     <div class="brand">Choque de <i>Chatarras</i></div>
     <nav class="steps"></nav>
+    <div class="sched"></div>
     <div class="clock off"><span class="t">0:00</span></div>
   </header>
   <main id="stage"></main>`;
 const stageEl = document.getElementById('stage');
 const stepsEl = app.querySelector('.steps');
+const schedEl = app.querySelector('.sched');
 const clockEl = app.querySelector('.clock');
 const clockT = clockEl.querySelector('.t');
 
@@ -53,6 +55,7 @@ function onState(d) {
   const prevPhase = S.phase;
   S.phase = d.phase;
   S.phaseEndsAt = d.phaseEndsAt;
+  S.schedule = d.schedule || null;
   S.teams = d.teams || [];
   S.teamById = new Map(S.teams.map((t) => [t.id, t]));
   S.feed = d.feed || [];
@@ -78,7 +81,24 @@ function render() {
   renderToolbar();
 }
 
+const SCHED_TEXT = {
+  llegada: 'La clase empieza a las',
+  liga: 'Empieza la Liga a las',
+  clase: 'Empieza Contra la clase a las',
+  torneo: 'Empieza el Torneo a las',
+};
+const hm = (at) => { const d = new Date(at - 3 * 3600 * 1000); return `${d.getUTCHours()}:${String(d.getUTCMinutes()).padStart(2, '0')}`; };
+
+function renderSched() {
+  const sc = S.schedule;
+  const nx = sc && sc.auto && sc.next;
+  const txt = nx && SCHED_TEXT[nx.phase] ? `${SCHED_TEXT[nx.phase]} ${hm(nx.at)}` : '';
+  if (schedEl._t !== txt) { schedEl._t = txt; schedEl.textContent = txt; }
+  schedEl.classList.toggle('off', !txt);
+}
+
 function renderTop() {
+  renderSched();
   const ci = PHASES.findIndex((p) => p.id === S.phase);
   const sig = String(ci);
   if (stepsEl._sig !== sig) {
@@ -144,7 +164,7 @@ function renderToolbar() {
   const next = PHASES[i + 1];
   const tn = S.tour;
   const inT = S.phase === 'torneo';
-  const sig = JSON.stringify([S.teams.length, collapsed, i, inT && tn && tn.state, menuOpen, audio.isMuted(), audio.isRunning(), armed, menuOpen ? S.teams.map((t) => t.id + t.name) : 0]);
+  const sig = JSON.stringify([S.teams.length, !!(S.schedule && S.schedule.auto), collapsed, i, inT && tn && tn.state, menuOpen, audio.isMuted(), audio.isRunning(), armed, menuOpen ? S.teams.map((t) => t.id + t.name) : 0]);
   if (tb._sig === sig) return;
   tb._sig = sig;
   const pitOn = inT && tn && tn.state === 'pit';
@@ -157,6 +177,7 @@ function renderToolbar() {
     ${inT ? `<span class="sep"></span><button data-a="startBoxes" ${canBoxes ? '' : 'disabled'}>${icons.box}<span>Boxes</span></button><button data-a="skipBoxes" ${pitOn ? '' : 'disabled'}>${icons.skip}<span>Saltar boxes</span></button>` : ''}
     <span class="sep"></span>
     <button data-a="teams">${icons.users}<span>Equipos ${S.teams.length}</span></button>
+    <button data-a="auto" class="chip ${S.schedule && S.schedule.auto ? 'on' : ''}" aria-pressed="${!!(S.schedule && S.schedule.auto)}" title="La clase avanza sola con el reloj"><span>Automático</span></button>
     <button data-a="mute" aria-label="Sonido">${audio.isMuted() ? icons.mute : icons.sound}</button>
     <button data-a="reset" class="dng">${icons.new}<span>Nueva clase</span></button>
     ${menuOpen ? `<div class="menu"><h5>Equipos</h5>${S.teams.length ? S.teams.map((t) => `<div class="row"><span>${esc(t.name)}</span><button data-a="remove" data-id="${esc(t.id)}" class="${armed === t.id ? 'dng' : ''}">${armed === t.id ? '¿Seguro?' : 'Sacar'}</button></div>`).join('') : '<div class="row">No hay equipos.</div>'}</div>` : ''}`;
@@ -173,6 +194,7 @@ tb.addEventListener('click', (e) => {
   if (a === 'collapse') { collapsed = !collapsed; menuOpen = false; localStorage.setItem('chatarras.tb', collapsed ? '1' : '0'); }
   else if (a === 'prev' || a === 'next') api({ action: a });
   else if (a === 'startBoxes' || a === 'skipBoxes') api({ action: a });
+  else if (a === 'auto') api({ action: S.schedule && S.schedule.auto ? 'autoOff' : 'autoOn' });
   else if (a === 'teams') menuOpen = !menuOpen;
   else if (a === 'mute') audio.setMuted(!audio.isMuted());
   else if (a === 'remove') {

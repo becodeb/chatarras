@@ -2,6 +2,7 @@
 import { esc, namesHTML, token, kidOf, machine, logo, trophy, heart, star, teamLabel, icons } from './art.js?v=__V__';
 import { h, sync, setHTML, fmtClock, confetti, feedBlock, makeArena, reduced, colsFor } from './util.js?v=__V__';
 import { sfx } from './audio.js?v=__V__';
+import { tutorial } from './tutorial.js?v=__V__';
 
 const BOT_COUNT = 7;
 const HOST = 'chatarras.becode.com.ar';
@@ -19,10 +20,12 @@ function arenaSound(ev) {
 
 export function llegada(S) {
   const el = h(`<section class="view v-llegada">
-    <div class="hero">${logo()}<h1>Choque de Chatarras</h1></div>
     <div class="join"><div class="l1">Entren a</div><div class="url"><b>${HOST}</b></div></div>
+    <div class="tutslot"></div>
     <div class="count"></div>
     <div class="teams"></div></section>`);
+  const tut = tutorial();
+  el.querySelector('.tutslot').appendChild(tut.el);
   const teams = el.querySelector('.teams');
   const count = el.querySelector('.count');
   let first = true;
@@ -45,7 +48,7 @@ export function llegada(S) {
       if (fresh) sfx.pop();
       first = false;
     },
-    fight() {}, cheer() {}, destroy() {},
+    fight() {}, cheer() {}, destroy() { tut.destroy(); },
   };
 }
 

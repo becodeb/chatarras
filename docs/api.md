@@ -331,6 +331,7 @@ Request `{ "action": "...", ... }`. Reply `{ "ok": true, "phase": "liga" }`.
 | `startBoxes` | | tournament only: start a pit stop now (resets the timer; between fights; not while a fight runs: `409 fight_running`) |
 | `skipBoxes` | | tournament only: end the current pit stop now |
 | `remove` | `teamId` | removes a team (its stream gets `removed`). `404 no_team` |
+| `autoOn`, `autoOff` | | turn the clock schedule on or off (default on; persisted) |
 | `reset` | | new class: every team, fight, bracket and the feed are cleared and the phase goes back to `llegada` |
 
 Other errors: `400 bad_action`, `409 wrong_phase` (`startBoxes` / `skipBoxes` outside `torneo`).
@@ -339,6 +340,15 @@ Changing phase never stops a running fight. Going back from `torneo` before it e
 ### `GET /api/state?team=<id>&token=<token>` or `?role=proyector`
 
 Returns the same object as the `state` event (plus `serverNow`), for debugging and first paint. 401 on a bad token.
+
+## Class schedule
+
+State carries `schedule: { auto, next: { phase, at } | null, start, startLabel }`. Wall clock is America/Argentina/Buenos_Aires
+(fixed UTC-3). `CLASS_START` (default `13:30`, `HH:MM[:SS]`) anchors the plan: -10 min automatic reset (only if no reset happened
+since), 0 `llegada`, +12 `liga`, +27 `clase`, +35 `torneo`; `premios` follows the tournament end. Boundaries are edge-triggered
+and fire once: a manual phase change sticks until the next boundary, a running tournament is never cut, applied boundaries are
+persisted (a restart never re-fires them) and a server started mid-class does not jump or reset. While `auto`, `phaseEndsAt`
+is the next boundary. Test hooks: `CLASS_SCALE` (shrinks offsets), `NOW_OFFSET_MS`, `CLASS_AUTO=0` (starts with auto off).
 
 ## Phases
 

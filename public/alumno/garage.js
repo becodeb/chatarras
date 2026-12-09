@@ -14,12 +14,20 @@ const STAT_DEF = [
 const COSM_LABEL = { pintura: 'Pintura', calcomania: 'Calcomanía', antena: 'Antena', piloto: 'Piloto' };
 const WINS_TEXT = (n) => (n === 1 ? '1 victoria' : `${n} victorias`);
 
+/** "13:42" from the schedule when the next phase is the league, else ''. */
+const ligaAt = (state) => {
+  const nx = state.schedule && state.schedule.auto && state.schedule.next;
+  if (!nx || nx.phase !== 'liga') return '';
+  const d = new Date(nx.at - 3 * 3600 * 1000);
+  return `${d.getUTCHours()}:${String(d.getUTCMinutes()).padStart(2, '0')}`;
+};
+
 export const missionText = (state) => {
   const me = state.me;
   const tn = state.tournament;
   switch (state.phase) {
     case 'llegada':
-      return 'Armá tu máquina. Cada uno elige sus piezas.';
+      return ligaAt(state) ? `Decoren su máquina. A las ${ligaAt(state)} empiezan las peleas.` : 'Armá tu máquina. Cada uno elige sus piezas.';
     case 'liga':
       return me.botsBeaten >= BOTS.length ? '¡Le ganaron a todos los robots!' : `Ganale a ${BOTS[me.botsBeaten].name} para abrir una caja.`;
     case 'clase':

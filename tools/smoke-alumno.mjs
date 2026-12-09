@@ -20,6 +20,7 @@ const SHOTS = path.join(ROOT, 'shots');
 mkdirSync(SHOTS, { recursive: true });
 
 const env = { ...process.env, PORT: String(PORT) };
+env.CLASS_AUTO = '0';
 if (!REAL) {
   env.FAST = '1';
   env.TICK_MS = process.env.TICK_MS || '30';

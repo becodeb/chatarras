@@ -60,6 +60,7 @@ export function createFightView(app) {
     const me = app.state && app.state.me;
     if (!me) return;
     if (F) teardown();
+    lastFrameAt = Date.now();
     const mySide = p.a.teamId === me.id ? 'a' : p.b.teamId === me.id ? 'b' : null;
     const view = mySide === 'b' ? 'b' : 'a';
     const L = p[view];
@@ -120,8 +121,19 @@ export function createFightView(app) {
     }
   }
 
+  // A server restart drops running fights: if no frames arrive for a while, give the screen back.
+  let lastFrameAt = 0;
+  setInterval(() => {
+    if (!F || F.over) return;
+    if (Date.now() - lastFrameAt > 5000) {
+      teardown();
+      app.fightClosed(null);
+    }
+  }, 1000);
+
   function frame(m) {
     if (!F || m.fightId !== F.p.fightId) return;
+    lastFrameAt = Date.now();
     F.live = true;
     F.arena.frame(m);
     if (!F.spec && m.bars && m.bars[F.mySide]) setBars(m.bars[F.mySide]);
@@ -293,6 +305,11 @@ export function createFightView(app) {
     onState() {
       if (!F || F.spec || F.over) return;
       const me = app.state.me;
+      if (!me.busy && Date.now() - lastFrameAt > 2500) {
+        teardown();
+        app.fightClosed(null);
+        return;
+      }
       if (me.super && me.super.need) F.need = me.super.need;
     },
   };

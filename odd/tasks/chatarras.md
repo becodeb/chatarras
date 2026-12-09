@@ -286,6 +286,7 @@ TDD: **off** (no project configuration). Each task runs functional checks: `node
   - `docker build` works and `__V__` is replaced in `public/game/*.js`; the container answers `/health` and `join`.
   - Protocol: `docs/api.md`. Numbers decided: SÚPER bar 8 (6 with Batería), bot SÚPER times in the doc, late join 3 boxes, 1 box per team at each tournament pit stop, protection 15 s, revenge 20 s.
   - Risks: the tournament includes teams connected or seen in the last 2 minutes; bots can be fought again for a box in `liga` and `clase` (as the design says), so boxes can be farmed.
+- 2026-12-09 15:30 UTC: automatic clock schedule (reset 13:20, llegada 13:30, liga 13:42, clase 13:57, torneo 14:05 ART; `CLASS_START`, `autoOn/autoOff`), tournament pits 45 s / 20 s, persistence test and fight-overlay watchdog, llegada tutorial carousel with schedule in the top bar. `node --test test/*.test.mjs`: 59/59; both smokes pass.
 
 ## Next step
 
