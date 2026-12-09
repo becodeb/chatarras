@@ -255,7 +255,7 @@ try {
   let spec = null;
   for (let i = 0; i < 160 && !spec; i++) {
     for (const p of [pA, pB, pC]) {
-      if (await p.$('.fv.spec .vamos')) {
+      if (await p.$('.lv:not(.hidden) .lv-tile .vamos')) {
         spec = p;
         break;
       }
@@ -265,8 +265,8 @@ try {
   ok(!!spec, 'a spectator page shows the ¡Vamos! buttons');
   if (spec) {
     await sleep(700);
-    await fclick(spec, '.vamos[data-side="a"]');
-    await fclick(spec, '.vamos[data-side="b"]');
+    await fclick(spec, '.lv-tile .vamos[data-side="a"]');
+    await fclick(spec, '.lv-tile .vamos[data-side="b"]');
     await shot(spec, 'fight-spectator');
   }
   // drive the whole tournament with SUPER on every page until the premios phase
