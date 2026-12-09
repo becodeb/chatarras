@@ -1,0 +1,756 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Robots de 2do</title>
+<meta name="claude:search" content="Dos juegos de robots para la última clase de 2do grado, con chicos de a dos o tres por compu: una carrera de fantasmas donde arman el camino con flechas y corren contra los mejores caminos de otras compus, y un choque de chatarras donde arman una máquina con partes, chocan contra las máquinas de la clase y abren cajas sorpresa. Incluye vista para el proyector. Estética de cuaderno cuadriculado.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat+Brush&family=Patrick+Hand&display=swap">
+<style>
+/* VOICE occasion: class games for 7-year-olds, loud, few words, pictures first
+   IDEA a squared notebook page where kids drew their robots with markers
+   PICTURE the game board itself (path grid, football pitch, fight ring), drawn large
+   COLOUR paper and ink; kid colours red/blue/green; yellow highlighter; grass green for football
+   TYPE Caveat Brush + Patrick Hand
+   LAYOUT board left and controls right on a laptop; on a phone board on top, controls below */
+:root{color-scheme:light;--paper:#FBF8EE;--grid:#cfe1f1;--ink:#2A2833;--ink2:#5d5a68;--hl:#FFE14D;--fd:'Caveat Brush','Comic Sans MS',cursive;--fb:'Patrick Hand','Comic Sans MS',system-ui,sans-serif;--blob:255px 15px 225px 15px/15px 225px 15px 255px;--blob2:18px 24px 16px 26px/26px 16px 24px 18px;--bw:118px}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background-color:var(--paper);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:28px 28px;color:var(--ink);font:19px/1.3 var(--fb);overflow-x:clip}
+button{font:inherit;color:var(--ink);cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:3px dashed var(--ink);outline-offset:3px}
+h2,h3{font-family:var(--fd);font-weight:400;line-height:1.05;margin:0 0 10px}
+h2{font-size:clamp(30px,4vw,40px)}
+h3{font-size:28px}
+p{margin:6px 0}
+.wrap{max-width:1180px;margin:0 auto;padding:12px max(16px,3vw) 32px}
+.top{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.brand{font:32px/1 var(--fd)}
+.steps{display:flex;gap:8px;flex-wrap:wrap}
+.step{font:22px/1 var(--fd);padding:8px 14px 6px;border:3px solid var(--ink);background:#fff;border-radius:var(--blob);box-shadow:2px 2px 0 var(--ink)}
+.step[aria-current=page]{background:var(--hl)}
+.mission{display:flex;gap:12px;align-items:center;margin:14px 0 18px;background:#fff;border:3px solid var(--ink);border-radius:var(--blob);padding:10px 16px;box-shadow:3px 3px 0 var(--ink)}
+.mission p{margin:0;font:clamp(23px,3vw,31px)/1.1 var(--fd)}
+.say{flex:none;width:52px;height:52px;border-radius:50%;border:3px solid var(--ink);background:var(--hl);display:grid;place-items:center;padding:0}
+.btn{font:27px/1 var(--fd);border:3px solid var(--ink);background:var(--hl);padding:12px 24px 10px;border-radius:var(--blob);box-shadow:3px 3px 0 var(--ink);display:inline-flex;align-items:center;gap:8px}
+.btn.alt{background:#fff}
+.btn:active,.step:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
+.btn:disabled{opacity:.45;cursor:default}
+.card{background:#fff;border:3px solid var(--ink);border-radius:var(--blob2);box-shadow:3px 3px 0 var(--ink);padding:16px;position:relative}
+.tape::before{content:'';position:absolute;top:-13px;left:50%;width:96px;height:24px;margin-left:-48px;background:color-mix(in srgb,var(--tc,#FFE14D) 75%,transparent);transform:rotate(-3deg)}
+.kt{display:inline-flex;align-items:center;gap:5px;margin-right:10px;white-space:nowrap}
+.kt b{font-weight:400;font-family:var(--fd);font-size:24px}
+.kt small{color:var(--ink2);font-size:16px}
+.tk{flex:none;vertical-align:middle}
+.who{display:flex;align-items:center;gap:8px;background:var(--kc);color:#fff;font:25px/1.1 var(--fd);padding:7px 12px;border:3px solid var(--ink);border-radius:14px;-webkit-text-stroke:.5px var(--ink)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.note{margin-top:26px;font-size:17px}
+.note b{font-family:var(--fd);font-weight:400;font-size:22px}
+/* inicio */
+.ini{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,7fr);gap:20px;align-items:start}
+.botbox svg.bot{width:100%;max-width:300px;height:auto;display:block;margin:0 auto}
+.nm{font:clamp(30px,4vw,40px)/1 var(--fd);text-align:center;margin:4px 0 10px}
+.picks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.pick{border:3px solid var(--ink);border-radius:var(--blob2);background:#fff;padding:8px;display:flex;gap:10px;align-items:center;justify-content:center;box-shadow:2px 2px 0 var(--ink)}
+.pick[aria-pressed=true]{background:var(--hl)}
+.pick .big{font:44px/1 var(--fd)}
+.drow{display:grid;grid-template-columns:150px minmax(0,1fr);gap:10px;align-items:center;padding:8px 0;border-bottom:2px dashed #e4dfcf}
+.drow .lab{display:flex;align-items:center;gap:6px;font:23px/1 var(--fd)}
+.opts{display:flex;flex-wrap:wrap;gap:6px}
+.o{border:3px solid var(--ink);background:#fff;border-radius:12px;padding:3px;min-width:46px;min-height:46px;display:grid;place-items:center;font-size:18px;line-height:1}
+.o[aria-pressed=true]{background:var(--hl);box-shadow:inset 0 0 0 3px var(--ink)}
+.o svg.bot{width:46px;height:auto}
+.o .sw{width:34px;height:34px;border-radius:50%;border:3px solid var(--ink)}
+.o.w{padding:6px 10px;font:22px/1 var(--fd)}
+.games{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:22px}
+.game{border:3px solid var(--ink);border-radius:var(--blob2);background:#fff;box-shadow:3px 3px 0 var(--ink);padding:12px;display:grid;gap:6px;justify-items:center;text-align:center}
+.game:active{transform:translate(2px,2px)}
+.game b{font:30px/1 var(--fd);font-weight:400}
+.game span{font-size:17px;color:var(--ink2)}
+.game svg.pic{width:100%;max-width:220px;height:auto}
+/* boards */
+.board{position:relative;display:grid;grid-template-columns:repeat(var(--c),minmax(0,1fr));aspect-ratio:var(--c)/var(--r);border:3px solid var(--ink);border-radius:14px;overflow:hidden;background:#fdf6e3}
+.cell{border-right:1px dashed #ddd3b6;border-bottom:1px dashed #ddd3b6;display:grid;place-items:center}
+.cell.alt{background:#f8efd6}
+.cell svg{width:78%;height:78%}
+.trail{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.piece{position:absolute;left:0;top:0;width:calc(100% / var(--c));height:calc(100% / var(--r));display:grid;place-items:center;transition:transform .35s;z-index:2}
+.piece svg.bot{width:96%;height:96%}
+.piece.bump{animation:bump .5s}
+@keyframes bump{30%{scale:1.15;rotate:12deg}60%{rotate:-8deg}}
+.g1{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,4fr);gap:18px;align-items:start}
+.slots{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
+.sl{width:46px;height:46px;border:3px solid var(--ink);border-radius:10px;background:#fff;display:grid;place-items:center;border-bottom:7px solid var(--kc);opacity:.55}
+.sl.f{opacity:1}
+.sl.nx{opacity:1;box-shadow:0 0 0 4px var(--hl)}
+.sl.bad{background:#ffd5d5}
+.pad{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:10px}
+.ar{width:72px;height:72px;border-radius:50%;border:4px solid var(--kc,var(--ink));background:#fff;padding:0;display:grid;place-items:center;box-shadow:0 4px 0 var(--ink)}
+.ar:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
+.ar:disabled{opacity:.4}
+.clock{display:inline-flex;align-items:center;gap:6px;font:26px/1 var(--fd);border:3px solid var(--ink);border-radius:var(--blob);padding:6px 12px 4px;background:#fff}
+.side{display:grid;gap:12px}.side .btn{justify-content:center}
+.vsb{display:flex;align-items:center;justify-content:space-between;gap:8px;font:24px/1 var(--fd)}
+/* arena */
+.arena{position:relative;height:clamp(230px,30vw,290px);overflow:hidden;border:3px solid var(--ink);border-radius:var(--blob2);background:linear-gradient(#cfeaff,#f3faff 75%);box-shadow:3px 3px 0 var(--ink);margin-bottom:16px}
+.arena.sm{height:clamp(190px,22vw,220px);--bw:92px}
+.bunt{position:absolute;top:10px;left:0;width:100%;height:26px}
+.plat{position:absolute;left:6%;bottom:18px;height:58px;width:88%}
+.fb{position:absolute;left:0;bottom:56px;width:var(--bw);transition:transform .45s cubic-bezier(.3,1.35,.5,1)}
+.fb .bw svg{width:100%;height:auto;display:block}
+.fb.fall{transition:transform .9s cubic-bezier(.5,0,.9,.4),opacity .9s;opacity:0}
+.hp{position:absolute;bottom:100%;left:4%;right:4%;height:16px;border:3px solid var(--ink);border-radius:9px;background:#fff;overflow:hidden}
+.hp i{display:block;height:100%;background:#30A46C;transition:width .25s}
+.pop{position:absolute;left:50%;top:34%;transform:translate(-50%,-50%) scale(0);font:46px/1 var(--fd);color:#fff;-webkit-text-stroke:2px var(--ink);white-space:nowrap;pointer-events:none;z-index:5}
+.pop.on{animation:pop 1s}
+@keyframes pop{20%{transform:translate(-50%,-50%) scale(1.15)}70%{transform:translate(-50%,-50%) scale(1);opacity:1}100%{transform:translate(-50%,-62%) scale(1);opacity:0}}
+.dmg{position:absolute;top:10%;left:50%;font:34px/1 var(--fd);color:#E5484D;-webkit-text-stroke:1.5px var(--ink);animation:up .8s forwards;pointer-events:none;z-index:4}
+@keyframes up{to{transform:translateY(-50px);opacity:0}}
+.bw.wl{animation:wl .4s}.bw.wr{animation:wr .4s}.bw.hl{animation:hl .4s}.bw.hr{animation:hr .4s}.bw.hop{animation:hop .45s 4}.bw.dz{animation:dz .4s}
+@keyframes wl{40%{transform:translateX(26px) rotate(8deg)}}
+@keyframes wr{40%{transform:translateX(-26px) rotate(-8deg)}}
+@keyframes hl{35%{transform:translateX(-12px) rotate(-9deg)}}
+@keyframes hr{35%{transform:translateX(12px) rotate(9deg)}}
+@keyframes hop{50%{transform:translateY(-26px)}}
+@keyframes dz{50%{transform:translateY(-30px)}}
+.cap{min-height:44px;font:clamp(24px,3vw,30px)/1.1 var(--fd);text-align:center;margin:4px 0 12px}
+.cap .good{color:#1f7a4d}.cap .bad{color:#b8323a}
+.res{display:grid;gap:8px;margin-top:12px}
+.hint{background:#eef6ff;border:3px dashed var(--ink);border-radius:16px;padding:10px 12px}
+/* (sin futbol) */
+.score{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:12px;margin-bottom:12px}
+.score .sn{font:26px/1 var(--fd);display:flex;align-items:center;gap:8px}
+.score .sn:last-child{justify-content:flex-end}
+.score .sn svg.bot{width:52px;height:auto}
+.score .goals{font:54px/1 var(--fd);border:3px solid var(--ink);background:#fff;border-radius:var(--blob);padding:4px 20px 0}
+.field{background:#4fb062}
+.field .cell{border-color:rgba(255,255,255,.35);border-style:solid}
+.field .cell.alt{background:#5cbc6e}
+.field .cell.g{background:repeating-linear-gradient(45deg,#fff 0 3px,#e8f5ea 3px 9px);border:none}
+.field .cell.out{background:#3d8a4c;border:none}
+.face{position:absolute;right:-2%;bottom:2%;width:36%;height:36%}
+.ballp{z-index:3;transition:transform .3s}
+.ballp svg{width:56%;height:56%}
+.ballp.kick{transition:transform .55s cubic-bezier(.2,.8,.4,1)}
+.bub2{display:flex;justify-content:space-between;gap:10px;min-height:52px;align-items:center}
+.bub2 span{display:flex;align-items:center;gap:6px;font:22px var(--fd)}
+/* fabrica */
+.fab{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,7fr);gap:20px;align-items:start}
+.stat{display:grid;grid-template-columns:30px 90px minmax(0,1fr) 24px;gap:6px;align-items:center;font-size:18px}
+.bar{height:16px;border:2px solid var(--ink);border-radius:9px;background:#fff;overflow:hidden}
+.bar i{display:block;height:100%}
+.wal{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:10px}
+.wal span{display:inline-flex;align-items:center;gap:4px;font:24px var(--fd);border:3px solid var(--kc);border-radius:12px;padding:2px 10px;background:#fff}
+.part{padding:10px 0;border-bottom:2px dashed #e4dfcf}
+.part .lab{display:flex;align-items:center;gap:6px;font:24px/1 var(--fd);margin-bottom:6px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:8px}
+.tile{border:3px solid var(--ink);background:#fff;border-radius:14px;padding:5px;font-size:17px;line-height:1.05;display:grid;justify-items:center;gap:2px;text-align:center}
+.tile[aria-pressed=true]{background:var(--hl);box-shadow:inset 0 0 0 3px var(--ink)}
+.tile:disabled{opacity:.45;cursor:default}
+.tile svg.bot{width:66px;height:auto}
+.tile .cost{display:inline-flex;align-items:center;gap:2px;font:20px var(--fd)}
+.tile .ef{font-size:15px;color:var(--ink2)}
+.rivals{display:flex;gap:10px;overflow-x:auto;padding:4px 2px 10px;scroll-snap-type:x mandatory}
+.rv{flex:none;width:132px;scroll-snap-align:start;border:3px solid var(--ink);border-radius:var(--blob2);background:#fff;padding:6px;display:grid;justify-items:center;gap:2px;font:17px/1.05 var(--fb);text-align:center;box-shadow:2px 2px 0 var(--ink)}
+.rv[aria-pressed=true]{background:var(--hl)}
+.rv svg.bot{width:66px;height:auto}
+.rv .won{font:18px var(--fd);color:#1f7a4d}
+.maps{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 12px;margin-bottom:6px}
+.mapb{flex:none;border:3px solid var(--ink);border-radius:12px;background:#fff;padding:6px 12px;display:grid;justify-items:center;gap:2px;min-width:96px;box-shadow:2px 2px 0 var(--ink)}
+.mapb b{font:23px/1 var(--fd);font-weight:400}
+.mapb span{display:flex;align-items:center;gap:3px;min-height:24px;font:18px var(--fd)}
+.mapb[aria-pressed=true]{background:var(--hl)}
+.mapb:disabled{opacity:.5;cursor:default}
+.piece .gw{width:100%;height:100%;display:grid;place-items:center;position:relative;translate:var(--ox,0) var(--oy,0)}
+.ghost{opacity:.62;z-index:1}
+.ghost .gw svg.bot{width:66%;height:66%}
+.gt{position:absolute;top:0;left:50%;transform:translateX(-50%);font:13px/1 var(--fb);background:#fff;border:1.5px solid var(--ink);border-radius:6px;padding:1px 4px;white-space:nowrap}
+#me{z-index:3}
+.ghl{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.ghl li{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:8px;align-items:center;font-size:18px;line-height:1.05;padding:2px 4px}
+.ghl li.me{background:var(--hl);border-radius:10px;outline:2px solid var(--ink)}
+.ghl b{display:flex;align-items:center;gap:4px;font:22px var(--fd);font-weight:400;white-space:nowrap}
+.small{font-size:16px;color:var(--ink2)}
+.cha{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:20px;align-items:start}
+.mach{display:block;width:100%;height:auto;overflow:visible}
+.spin{transform-box:fill-box;transform-origin:center;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.flame{animation:fl2 .2s infinite alternate}
+@keyframes fl2{to{opacity:.35}}
+.swing{transform-box:fill-box;transform-origin:25% 100%}
+.swing.go{animation:sw .45s}
+@keyframes sw{40%{transform:rotate(38deg)}}
+.p-ft,.p-fb{transform-box:fill-box;transform-origin:center;transition:transform .9s ease-in,opacity .9s}
+.p-ft.off,.p-fb.off{transform:translateY(70px) rotate(70deg);opacity:0}
+.carena{position:relative;height:clamp(250px,30vw,310px);border:3px solid var(--ink);border-radius:var(--blob2);overflow:hidden;background:linear-gradient(#ffe2b8,#fff6e6 72%);box-shadow:3px 3px 0 var(--ink);margin:14px 0 8px}
+.ground{position:absolute;left:0;right:0;bottom:0;height:30px;background:repeating-linear-gradient(90deg,#c9a074 0 26px,#bf9468 26px 52px);border-top:3px solid var(--ink)}
+.spk{position:absolute;bottom:30px;width:18px;height:62%;background:#8f8b99;clip-path:polygon(0 0,100% 4%,0 8%,100% 12%,0 16%,100% 20%,0 24%,100% 28%,0 32%,100% 36%,0 40%,100% 44%,0 48%,100% 52%,0 56%,100% 60%,0 64%,100% 68%,0 72%,100% 76%,0 80%,100% 84%,0 88%,100% 92%,0 96%,100% 100%,0 100%)}
+.spk.l{left:0}.spk.r{right:0;transform:scaleX(-1)}
+.mc{position:absolute;left:0;bottom:24px;width:31%;transition:transform .1s linear;z-index:2}
+.mc.sh .mach{animation:sh .2s}
+@keyframes sh{50%{transform:translateX(5px) rotate(-2deg)}}
+.hpb{position:absolute;top:10px;width:40%;display:grid;gap:4px;font:21px/1 var(--fd);z-index:3}
+.hpb.l{left:3%}.hpb.r{right:3%;text-align:right}
+.hpb .bar{height:18px;border-width:3px}
+.hpb .bar i{background:#30A46C;transition:width .15s;width:100%}
+.hpb.r .bar i{margin-left:auto}
+.proj{position:absolute;width:18px;height:10px;border-radius:5px;background:#E5484D;border:2px solid var(--ink);bottom:62%;z-index:4;transition:left .3s linear}
+.mtile svg.mach{width:104px}
+.lockq{width:104px;height:70px;display:grid;place-items:center;font:40px var(--fd);color:var(--ink2)}
+.boxc{display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px;align-items:center}
+.boxc svg.mach{width:200px}
+.giftb{animation:wig 1s infinite}
+@keyframes wig{0%,100%{transform:rotate(0)}25%{transform:rotate(-4deg)}75%{transform:rotate(4deg)}}
+.keys{display:inline-flex;gap:4px;align-items:center;font:22px var(--fd)}
+.timeline{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:8px}
+.timeline div{border:2px solid var(--ink);border-radius:12px;padding:8px;background:#fff;font-size:16px;line-height:1.2}
+.timeline b{display:block;font:22px/1 var(--fd);font-weight:400;margin-bottom:4px}
+.pj{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}
+.lg{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.lg li{display:grid;grid-template-columns:40px 56px minmax(0,1fr) auto;gap:8px;align-items:center;font:22px/1.05 var(--fd)}
+.lg li.me{background:var(--hl);border-radius:10px;outline:3px solid var(--ink)}
+.lg li svg.mach{width:56px}
+.lg li svg.bot{width:40px}
+@media(max-width:820px){.cha,.pj{grid-template-columns:minmax(0,1fr)}.timeline{grid-template-columns:repeat(2,minmax(0,1fr))}.mc{width:36%}}
+
+@media(max-width:820px){.ini,.g1,.fab{grid-template-columns:minmax(0,1fr)}.games{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){:root{--bw:86px}.ar{width:60px;height:60px}.drow{grid-template-columns:minmax(0,1fr)}.sl{width:38px;height:38px}.score .goals{font-size:40px}.score .sn{font-size:20px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top"><div class="brand">Robots de 2do</div><nav class="steps" id="steps" aria-label="Juegos"></nav></header>
+  <div class="mission"><button class="say" id="say" aria-label="Escuchar la consigna"></button><p id="mtext"></p></div>
+  <main id="main"></main>
+</div>
+<script>
+{
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const INK='#2A2833';
+const K=`stroke="${INK}" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"`;
+const KIDS=[{n:'Rojo',c:'#E5484D'},{n:'Azul',c:'#3E7BFA'},{n:'Verde',c:'#30A46C'}];
+const COLS=['#FFC53D','#3E7BFA','#30A46C','#E93D82','#8E4EC6','#F76B15','#12A594','#B5B2BC'];
+const LOOKP={
+  color:{t:'Color',o:['Amarillo','Azul','Verde','Rosa','Violeta','Naranja','Turquesa','Metal']},
+  head:{t:'Cabeza',o:['Caja','Domo','Tele','Balde','Huevo']},
+  eyes:{t:'Ojos',o:['Redondos','Enojados','Cíclope','Visor','Dormilón']},
+  hat:{t:'Sombrero',o:['Nada','Gorro','Corona','Hélice','Galera','Moño']},
+  name1:{t:'Nombre',o:['Capitán','Tornado','Galleta','Pepino','Volcán','Fideo','Turbo','Señor']},
+  name2:{t:'Final',o:['de Fuego','de Goma','de Trueno','del Espacio','de Chocolate','de Hierro','Saltarín','Gigante']}
+};
+const DSLOTS=['color','head','eyes','hat','name1','name2'];
+const S={scr:'inicio',n:2,look:{color:0,head:1,eyes:0,hat:1,sticker:0,arms:0,feet:0,name1:2,name2:2},g1:null,g2:null,g3:null};
+let gtok=0,AC=null;
+
+/* ---------- drawing ---------- */
+const mirror=s=>s+`<g transform="matrix(-1 0 0 1 200 0)">${s}</g>`;
+const pts=(cx,cy,R,r,n)=>Array.from({length:n*2},(_,i)=>{const a=-Math.PI/2+i*Math.PI/n,q=i%2?r:R;return (cx+q*Math.cos(a)).toFixed(1)+','+(cy+q*Math.sin(a)).toFixed(1)}).join(' ');
+const tube=d=>`<path d="${d}" fill="none" stroke="${INK}" stroke-width="12" stroke-linecap="round"/><path d="${d}" fill="none" stroke="#C9C6CF" stroke-width="5" stroke-linecap="round"/>`;
+const ARMS=[
+  mirror(tube('M60 116 Q40 120 36 136')+`<rect x="22" y="146" width="28" height="10" rx="3" fill="#fff" ${K}/><circle cx="36" cy="140" r="17" fill="#F76B15" ${K}/><path d="M28 134 q6 -4 12 0" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/>`),
+  mirror(tube('M60 116 Q40 120 36 140')+`<path d="M36 140 C18 142 16 162 28 168 M36 140 C54 142 56 162 44 168" fill="none" stroke="${INK}" stroke-width="12" stroke-linecap="round"/><path d="M36 140 C18 142 16 162 28 168 M36 140 C54 142 56 162 44 168" fill="none" stroke="#8E4EC6" stroke-width="6" stroke-linecap="round"/><circle cx="36" cy="140" r="6" fill="#fff" ${K}/>`),
+  mirror(`<path d="M60 112 C30 88 6 102 12 128 C24 120 32 128 38 138 C44 126 52 126 60 132 Z" fill="#12A594" ${K}/>`),
+  mirror(tube('M60 116 Q44 124 40 142')+`<circle cx="40" cy="148" r="9" fill="#fff" ${K}/>`),
+  mirror(tube('M60 116 Q42 120 36 132')+`<rect x="31" y="118" width="9" height="44" rx="3" fill="#B07A4A" ${K}/><rect x="12" y="104" width="46" height="24" rx="5" fill="#6b6877" ${K}/><path d="M18 110 h10" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".6"/>`)
+];
+const FEET=[
+  `<rect x="72" y="176" width="12" height="14" fill="#C9C6CF" ${K}/><rect x="116" y="176" width="12" height="14" fill="#C9C6CF" ${K}/><circle cx="78" cy="202" r="18" fill="${INK}"/><circle cx="78" cy="202" r="7" fill="#FFC53D" ${K}/><circle cx="122" cy="202" r="18" fill="${INK}"/><circle cx="122" cy="202" r="7" fill="#FFC53D" ${K}/>`,
+  `<rect x="48" y="180" width="104" height="38" rx="19" fill="#6b6877" ${K}/>`+[68,89,111,132].map(x=>`<circle cx="${x}" cy="199" r="8" fill="#C9C6CF" ${K}/>`).join(''),
+  `<path d="M74 178 V198 M126 178 V198" ${K}/><path d="M58 216 Q58 196 78 196 Q98 196 98 216 Z" fill="#E93D82" ${K}/><path d="M102 216 Q102 196 122 196 Q142 196 142 216 Z" fill="#E93D82" ${K}/>`,
+  tube('M80 178 V204')+tube('M120 178 V204')+`<path d="M62 216 Q62 202 80 202 H90 V216 Z M110 216 V202 H120 Q138 202 138 216 Z" fill="${INK}"/>`
+];
+const HEADS=[
+  c=>`<rect x="62" y="40" width="76" height="54" rx="10" fill="${c}" ${K}/><rect x="122" y="44" width="12" height="46" rx="6" fill="${INK}" opacity=".13"/>`,
+  c=>`<path d="M58 96 V76 A42 40 0 0 1 142 76 V96 Z" fill="${c}" ${K}/>`,
+  c=>`<rect x="56" y="44" width="88" height="52" rx="8" fill="#C9C6CF" ${K}/><rect x="64" y="51" width="72" height="38" rx="6" fill="${c}" ${K}/>`,
+  c=>`<path d="M64 40 H136 L144 96 H56 Z" fill="${c}" ${K}/>`,
+  c=>`<ellipse cx="100" cy="66" rx="40" ry="33" fill="${c}" ${K}/>`
+];
+const TOP=[40,36,44,40,33],EY=[64,72,68,66,62];
+const smile=y=>`<path d="M90 ${y+18} Q100 ${y+26} 110 ${y+18}" fill="none" ${K}/>`;
+const ball=(x,y)=>`<circle cx="${x}" cy="${y}" r="10" fill="#fff" ${K}/><circle cx="${x+2}" cy="${y+1}" r="4" fill="${INK}"/>`;
+const EYES=[
+  y=>ball(84,y)+ball(116,y)+smile(y),
+  y=>ball(84,y)+ball(116,y)+`<path d="M72 ${y-15} L94 ${y-8} M128 ${y-15} L106 ${y-8}" ${K}/><path d="M88 ${y+21} l6 -4 l6 4 l6 -4 l6 4" fill="none" ${K}/>`,
+  y=>`<circle cx="100" cy="${y}" r="15" fill="#fff" ${K}/><circle cx="102" cy="${y+1}" r="6" fill="${INK}"/><circle cx="104" cy="${y-2}" r="2" fill="#fff"/><ellipse cx="100" cy="${y+23}" rx="5" ry="4" fill="${INK}"/>`,
+  y=>`<rect x="72" y="${y-9}" width="56" height="18" rx="9" fill="#7FE3FF" ${K}/><path d="M80 ${y-3} h14" stroke="#fff" stroke-width="4" stroke-linecap="round"/>`+smile(y),
+  y=>`<path d="M74 ${y} Q84 ${y+8} 94 ${y} M106 ${y} Q116 ${y+8} 126 ${y}" fill="none" ${K}/><path d="M94 ${y+20} h12" ${K}/>`
+];
+const HATS=[
+  (t,h)=>h===2?`<path d="M100 44 V26" ${K}/><circle cx="100" cy="22" r="6" fill="#E93D82" ${K}/>`:'',
+  t=>`<path d="M80 ${t+4} L100 ${t-40} L120 ${t+4} Z" fill="#E93D82" ${K}/><path d="M88 ${t-14} L112 ${t-8}" stroke="#FFE14D" stroke-width="5"/><circle cx="100" cy="${t-42}" r="7" fill="#FFE14D" ${K}/>`,
+  t=>`<path d="M74 ${t+4} V${t-22} L87 ${t-8} L100 ${t-28} L113 ${t-8} L126 ${t-22} V${t+4} Z" fill="#FFC53D" ${K}/><circle cx="100" cy="${t-6}" r="4" fill="#E5484D"/>`,
+  t=>`<path d="M76 ${t+5} A24 18 0 0 1 124 ${t+5} Z" fill="#3E7BFA" ${K}/><path d="M100 ${t-12} V${t-24}" ${K}/><path d="M70 ${t-26} Q100 ${t-38} 130 ${t-26} Q100 ${t-16} 70 ${t-26} Z" fill="#FFC53D" ${K}/>`,
+  t=>`<rect x="80" y="${t-36}" width="40" height="36" rx="3" fill="${INK}"/><rect x="80" y="${t-13}" width="40" height="7" fill="#E5484D"/><rect x="66" y="${t-4}" width="68" height="9" rx="4" fill="${INK}"/>`,
+  t=>`<path d="M100 ${t} L80 ${t-13} L80 ${t+11} Z M100 ${t} L120 ${t-13} L120 ${t+11} Z" fill="#E93D82" ${K}/><circle cx="100" cy="${t}" r="6" fill="#E93D82" ${K}/>`
+];
+const STICK=[
+  `<path d="M104 114 L88 140 H100 L94 162 L114 132 H102 Z" fill="#FFE14D" ${K}/>`,
+  `<polygon points="${pts(100,138,20,9,5)}" fill="#FFE14D" ${K}/>`,
+  `<path d="M100 158 C78 143 81 121 94 121 C99 121 100 126 100 128 C100 126 101 121 106 121 C119 121 122 143 100 158Z" fill="#E5484D" ${K}/>`,
+  `<polygon points="${pts(100,137,17,17,3)}" fill="#C9C6CF" ${K}/><circle cx="100" cy="137" r="7" fill="#fff" ${K}/>`,
+  ''
+];
+const BODY=[
+  '',
+  [[66,104],[134,104],[66,170],[134,170]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="4" fill="${INK}"/>`).join('')+`<rect x="56" y="94" width="88" height="86" rx="16" fill="#fff" opacity=".18"/>`,
+  `<path d="M58 120 Q79 110 100 120 T142 120 M58 150 Q79 140 100 150 T142 150" fill="none" stroke="${INK}" stroke-width="3" opacity=".35"/>`
+];
+const EXTRA=[
+  '',
+  `<path d="M30 112 H66 V144 Q66 166 48 176 Q30 166 30 144 Z" fill="#3E7BFA" ${K}/><polygon points="${pts(48,140,10,4.5,5)}" fill="#FFE14D" stroke="${INK}" stroke-width="2.5"/>`,
+  `<path d="M100 180 l-12 4 l24 4 l-24 4 l24 4 l-12 4" fill="none" stroke="#6b6877" stroke-width="5" stroke-linejoin="round"/>`,
+  `<rect x="84" y="118" width="32" height="40" rx="5" fill="#30A46C" ${K}/><rect x="93" y="112" width="14" height="7" fill="${INK}"/><path d="M100 128 v20 M90 138 h20" stroke="#fff" stroke-width="4" stroke-linecap="round"/>`
+];
+function bot(b,{w=200,cls=''}={}){
+  const c=COLS[b.color],ex=b.extra||0;
+  return `<svg class="bot ${cls}" viewBox="0 -16 200 248" width="${w}" aria-hidden="true"><ellipse cx="100" cy="224" rx="62" ry="8" fill="${INK}" opacity=".15"/>${FEET[b.feet]}${ARMS[b.arms]}<rect x="88" y="86" width="24" height="12" fill="#C9C6CF" ${K}/><rect x="56" y="94" width="88" height="86" rx="16" fill="${c}" ${K}/><rect x="128" y="98" width="13" height="78" rx="7" fill="${INK}" opacity=".13"/>${BODY[b.body||0]}<path d="M67 108 V146" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".55"/>${ex===3?'':STICK[b.sticker||0]}${HEADS[b.head](c)}${EYES[b.eyes](EY[b.head])}${HATS[b.hat](TOP[b.head],b.head)}${EXTRA[ex]}</svg>`;
+}
+function tok(k,s=26){
+  const sh=k===0?'<circle cx="15" cy="15" r="11"/>':k===1?'<path d="M15 3 L27 26 H3Z"/>':'<rect x="4" y="4" width="22" height="22" rx="3"/>';
+  return `<svg class="tk" width="${s}" height="${s}" viewBox="0 0 30 30" fill="${KIDS[k].c}" stroke="${INK}" stroke-width="3" stroke-linejoin="round" aria-hidden="true">${sh}</svg>`;
+}
+const AROT={right:0,down:90,left:180,up:270};
+const arrow=(d,s=40,bg='#FFE14D')=>`<svg width="${s}" height="${s}" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="21" fill="${bg}" stroke="${INK}" stroke-width="3"/><g transform="rotate(${AROT[d]} 24 24)"><path d="M11 24 H33 M25 15 L34 24 L25 33" fill="none" stroke="${INK}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></g></svg>`;
+const kick=(s=40)=>`<svg width="${s}" height="${s}" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="21" fill="#F76B15" stroke="${INK}" stroke-width="3"/><path d="M12 12 V27 H27 Q32 27 32 22 V20 H22 V12 Z" fill="#fff" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/><circle cx="36" cy="33" r="6" fill="#fff" stroke="${INK}" stroke-width="2.5"/></svg>`;
+const act=(a,s)=>a==='kick'?kick(s):arrow(a,s);
+const bolt=(s=22)=>`<svg width="${s}" height="${s}" viewBox="0 0 30 30" aria-hidden="true"><polygon points="${pts(15,15,12,12,3)}" fill="#C9C6CF" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/><circle cx="15" cy="15" r="4.5" fill="#fff" stroke="${INK}" stroke-width="2.5"/></svg>`;
+const clock=`<svg width="26" height="26" viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="16" r="12" fill="#fff" stroke="${INK}" stroke-width="3"/><path d="M15 9 V16 L20 19" fill="none" stroke="${INK}" stroke-width="3" stroke-linecap="round"/></svg>`;
+const CELL={
+  R:`<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M6 40 L12 20 L24 10 L37 15 L43 40 Z" fill="#9a96a3" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/><path d="M14 24 L22 16" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".6"/></svg>`,
+  C:`<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M6 30 Q8 18 22 20 Q30 12 40 20 Q46 28 40 36 Q24 44 10 38 Q4 36 6 30Z" fill="#8B5E3C" stroke="${INK}" stroke-width="3"/><circle cx="18" cy="29" r="3" fill="#6d4529"/><circle cx="31" cy="27" r="4" fill="#6d4529"/></svg>`,
+  Y:`<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M28 4 L12 27 H23 L19 44 L37 19 H26 Z" fill="#FFE14D" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/></svg>`,
+  B:`<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="7" y="31" width="34" height="11" rx="3" fill="#6b6877" stroke="${INK}" stroke-width="3"/><path d="M11 31 Q24 8 37 31 Z" fill="#E5484D" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/><path d="M17 24 Q20 18 25 17" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/></svg>`
+};
+const soccer=`<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" fill="#fff" stroke="${INK}" stroke-width="3"/><polygon points="${pts(20,20,6.5,6.5,5).split(' ').filter((_,i)=>i%2===0).join(' ')}" fill="${INK}"/><path d="M20 13.5 V4 M26 18 L35 15 M24 25 L30 33 M16 25 L10 33 M14 18 L5 15" stroke="${INK}" stroke-width="2"/></svg>`;
+function bunting(){
+  const cs=['#E5484D','#FFC53D','#3E7BFA','#30A46C','#E93D82'];let s='';
+  for(let i=0;i<64;i++){const x=i*24;s+=`<path d="M${x} 4 L${x+20} 4 L${x+10} 22Z" fill="${cs[i%5]}" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/>`}
+  return `<svg class="bunt" viewBox="0 0 1536 26" preserveAspectRatio="xMinYMin slice" aria-hidden="true"><path d="M0 4 H1536" stroke="${INK}" stroke-width="2"/>${s}</svg>`;
+}
+function plat(){
+  let t='';for(let k=-3;k<=3;k++){const x=50+k*15,e=Math.abs(k)===3;t+=`<path d="M${x} 8 V${e?17:12}" stroke="${e?'#b8323a':INK}" stroke-width="${e?4:2}" vector-effect="non-scaling-stroke"/>`}
+  return `<svg class="plat" viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true"><path d="M0 8 H100 L96 30 H4Z" fill="#E9C58F"/><path d="M0 8 H100 V14 H0Z" fill="#F6DDB2"/>${t}<path d="M0 8 H100 L96 30 H4Z" fill="none" stroke="${INK}" stroke-width="3" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>`;
+}
+const speaker=`<svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><path d="M4 11 h5 l7 -6 v18 l-7 -6 h-5 z" fill="#fff" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/><path d="M20 9 q4 5 0 10 M23 6 q7 8 0 16" fill="none" stroke="${INK}" stroke-width="2.5" stroke-linecap="round"/></svg>`;
+
+/* ---------- helpers ---------- */
+const owner=i=>i%S.n;
+const myName=()=>`${LOOKP.name1.o[S.look.name1]} ${LOOKP.name2.o[S.look.name2]}`;
+function snd(f=440,d=.12,type='square',v=.05,to){
+  try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime;o.type=type;o.frequency.setValueAtTime(f,t);if(to)o.frequency.exponentialRampToValueAtTime(to,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+d)}catch(e){}
+}
+function say(t){try{const u=new SpeechSynthesisUtterance(t);u.lang='es-AR';u.rate=.92;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
+function pop(t){const p=$('#pop');if(!p)return;p.textContent=t;p.classList.remove('on');void p.offsetWidth;p.classList.add('on')}
+function anim(sel,c){const el=$(sel+' .bw');if(!el)return;el.className='bw';void el.offsetWidth;el.classList.add(c)}
+const tr=(x,y)=>`translate(${x*100}%,${y*100}%)`;
+const DIR={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]};
+const MISSION={
+  inicio:'¿Cuántos son en esta compu? Decoren el robot: cada fila la elige su color.',
+  carrera:'Armen el camino más rápido. ¡Corren contra los robots de toda la clase!',
+  chatarra:'Cada uno pone sus partes con sus tornillos. Después, ¡a chocar!',
+  proyector:'Esto se ve en el proyector: los récords y la liga de toda la clase.'
+};
+const TABS=[['inicio','Inicio'],['carrera','Carrera de fantasmas'],['chatarra','Choque de chatarras'],['proyector','Proyector']];
+const CLASS=[
+  {nm:'Tostadora Furiosa',b:{color:7,head:0,eyes:1,hat:0}},
+  {nm:'Gelatina Ninja',b:{color:3,head:4,eyes:3,hat:5}},
+  {nm:'Pulpo Cartero',b:{color:4,head:3,eyes:2,hat:4}},
+  {nm:'Señora Tornillo',b:{color:1,head:2,eyes:4,hat:2}},
+  {nm:'Capitán Repollo',b:{color:2,head:1,eyes:0,hat:3}},
+  {nm:'Fideo del Espacio',b:{color:0,head:4,eyes:2,hat:1}},
+  {nm:'Volcán de Goma',b:{color:5,head:3,eyes:1,hat:0}},
+  {nm:'Turbo de Chocolate',b:{color:6,head:0,eyes:3,hat:2}}
+];
+const lookOf=b=>({arms:0,feet:0,sticker:0,...b});
+const ORD=['','1ros','2dos','3ros','4tos','5tos','6tos'];
+const medal=(p,s=24)=>`<svg width="${s}" height="${s}" viewBox="0 0 30 30" aria-hidden="true"><path d="M9 2 L15 12 L21 2" fill="none" stroke="#E5484D" stroke-width="4"/><circle cx="15" cy="19" r="9" fill="${['','#FFC53D','#C9C6CF','#D9894A'][p]}" stroke="${INK}" stroke-width="2.5"/><text x="15" y="23.5" text-anchor="middle" font-size="12" font-family="Caveat Brush,cursive" fill="${INK}">${p}</text></svg>`;
+const starI=(s=20)=>`<svg width="${s}" height="${s}" viewBox="0 0 40 40" aria-hidden="true"><polygon points="${pts(20,21,18,8,5)}" fill="#FFE14D" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/></svg>`;
+const lockI=`<svg width="22" height="22" viewBox="0 0 30 30" aria-hidden="true"><rect x="6" y="13" width="18" height="14" rx="3" fill="#C9C6CF" stroke="${INK}" stroke-width="2.5"/><path d="M10 13 V9 a5 5 0 0 1 10 0 V13" fill="none" stroke="${INK}" stroke-width="2.5"/></svg>`;
+const keyI=`<svg width="24" height="24" viewBox="0 0 30 30" aria-hidden="true"><circle cx="9" cy="15" r="6" fill="#FFC53D" stroke="${INK}" stroke-width="2.5"/><path d="M15 15 H27 M23 15 V20 M27 15 V19" stroke="${INK}" stroke-width="3" stroke-linecap="round"/></svg>`;
+CELL['*']=`<svg viewBox="0 0 48 48" aria-hidden="true"><polygon points="${pts(24,25,19,8,5)}" fill="#FFE14D" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/></svg>`;
+
+/* ---------- inicio ---------- */
+function vInicio(){
+  const L=S.look;
+  const rows=DSLOTS.map((k,i)=>{const o=owner(i),P=LOOKP[k];
+    const opts=P.o.map((nm,j)=>{let inner;
+      if(k==='color')inner=`<span class="sw" style="background:${COLS[j]}"></span>`;
+      else if(k==='name1'||k==='name2')inner=nm;
+      else inner=bot({...L,[k]:j},{w:46});
+      return `<button class="o ${k.startsWith('name')?'w':''}" data-look="${k}" data-v="${j}" aria-pressed="${L[k]===j}" aria-label="${nm}" title="${nm}">${inner}</button>`}).join('');
+    return `<div class="drow"><span class="lab">${tok(o,24)}${P.t}</span><div class="opts">${opts}</div></div>`}).join('');
+  const pick=n=>`<button class="pick" data-n="${n}" aria-pressed="${S.n===n}"><span class="big">${n}</span><span>${KIDS.slice(0,n).map((k,i)=>tok(i,28)).join(' ')}</span></button>`;
+  const ghostPic=`<svg class="pic" viewBox="0 0 220 100" aria-hidden="true"><rect x="4" y="4" width="212" height="92" rx="10" fill="#fdf6e3" stroke="${INK}" stroke-width="3"/><path d="M28 72 H96 V30 H180" fill="none" stroke="#3E7BFA" stroke-width="5" stroke-dasharray="2 10" stroke-linecap="round"/>${[[70,72,'#B5B2BC'],[96,48,'#E93D82'],[140,30,'#8E4EC6']].map(([x,y,c])=>`<circle cx="${x}" cy="${y}" r="11" fill="${c}" opacity=".55" stroke="${INK}" stroke-width="2"/>`).join('')}<circle cx="40" cy="72" r="12" fill="${COLS[L.color]}" stroke="${INK}" stroke-width="3"/><g transform="translate(176 12) scale(.9)">${CELL.B.replace(/<\/?svg[^>]*>/g,'')}</g></svg>`;
+  const trophy=`<svg class="pic" viewBox="0 0 220 100" aria-hidden="true"><rect x="4" y="4" width="212" height="92" rx="10" fill="#fff" stroke="${INK}" stroke-width="3"/><path d="M86 20 H134 V44 Q134 66 110 68 Q86 66 86 44 Z" fill="#FFC53D" stroke="${INK}" stroke-width="3"/><path d="M86 28 Q70 28 72 42 Q74 52 88 52 M134 28 Q150 28 148 42 Q146 52 132 52" fill="none" stroke="${INK}" stroke-width="3"/><rect x="100" y="68" width="20" height="10" fill="#C9C6CF" stroke="${INK}" stroke-width="3"/><rect x="88" y="78" width="44" height="10" rx="3" fill="#6b6877" stroke="${INK}" stroke-width="3"/></svg>`;
+  return `<div class="ini"><div class="card botbox">${bot(L,{w:300})}<div class="nm">${myName()}</div>
+<p style="text-align:center">¿Cuántos son en esta compu?</p><div class="picks">${pick(2)}${pick(3)}</div></div>
+<div class="card"><h3>Decoren su robot</h3>${rows}</div></div>
+<div class="games"><button class="game" data-go="carrera">${ghostPic}<b>Carrera de fantasmas</b><span>Armen el camino más rápido y corran contra los robots de toda la clase.</span></button>
+<button class="game" data-go="chatarra">${machine({cuerpo:'liviano',ruedas:'grandes',ft:'sierra',fb:'escudo',top:'martillo',back:'turbo'},L,{cls:'pic'})}<b>Choque de chatarras</b><span>Armen una máquina con partes y choquen contra las de la clase.</span></button>
+<button class="game" data-go="proyector">${trophy}<b>Proyector</b><span>Récords y liga de toda la clase.</span></button></div>`;
+}
+
+/* ---------- carrera de fantasmas ---------- */
+const MAPS=[
+  ['...*...','.......','S..R..B','...*...','.......'],
+  ['...*...','..RRR..','S.CCC.B','..RRR..','...*...'],
+  ['..*R..B','.R.R.R.','.R.*.R.','.R.R.R*','SY.R...'],
+  ['S.R...Y','..R.R..','*.C.R*.','.RR.RR.','....C.B'],
+  ['..C...B','.RRR.R.','S..Y.R*','.R.RRR.','*..C...'],
+  ['S..R*..','.R...R.','.RYR.RB','.R.R...','*..RC*.']
+];
+const UNIT=330,MAXP=16;
+const find=(m,ch)=>{for(let y=0;y<m.length;y++){const x=m[y].indexOf(ch);if(x>=0)return{x,y}}};
+function runProg(m,prog){
+  const C=m[0].length,R=m.length;let p=find(m,'S'),fast=false,t=0;const steps=[],stars=new Set();
+  for(let i=0;i<prog.length;i++){
+    const d=DIR[prog[i]],nx=p.x+d[0],ny=p.y+d[1];
+    if(nx<0||ny<0||nx>=C||ny>=R||m[ny][nx]==='R')return{steps,crash:{i,x:nx,y:ny,from:p},arrived:false,time:t,stars};
+    const ch=m[ny][nx],c=(ch==='C'?3:1)*(fast?.5:1);t+=c;if(ch==='Y')fast=true;if(ch==='*')stars.add(nx+','+ny);
+    p={x:nx,y:ny};steps.push({x:nx,y:ny,c,i});
+    if(ch==='B')return{steps,arrived:true,time:t,stars};
+  }
+  return{steps,arrived:false,time:t,stars};
+}
+function path(m,from,goal,timed){
+  const C=m[0].length,R=m.length,key=(x,y,r)=>(y*C+x)*2+r,k0=key(from.x,from.y,from.r||0);
+  const dist=new Map([[k0,0]]),prev=new Map(),done=new Set();
+  while(true){
+    let bk=null,bd=Infinity;for(const [k,d] of dist)if(!done.has(k)&&d<bd){bd=d;bk=k}
+    if(bk===null)return null;done.add(bk);
+    const r=bk%2,cell=(bk-r)/2,x=cell%C,y=(cell-x)/C;
+    if(bk!==k0&&goal(x,y)){const out=[];let k=bk;while(prev.has(k)){out.unshift(prev.get(k).d);k=prev.get(k).k}return{dirs:out,x,y,r}}
+    if(bk!==k0&&m[y][x]==='B')continue;
+    for(const d in DIR){const nx=x+DIR[d][0],ny=y+DIR[d][1];if(nx<0||ny<0||nx>=C||ny>=R||m[ny][nx]==='R')continue;
+      const ch=m[ny][nx],c=timed?(ch==='C'?3:1)*(r?.5:1):1,nr=timed&&(r||ch==='Y')?1:0,nk=key(nx,ny,nr);
+      if(!done.has(nk)&&(!dist.has(nk)||bd+c<dist.get(nk))){dist.set(nk,bd+c);prev.set(nk,{k:bk,d})}}
+  }
+}
+function makeGhosts(mi){
+  const m=MAPS[mi],S0=find(m,'S'),isB=(x,y)=>m[y][x]==='B';
+  const opt=path(m,S0,isB,true).dirs,st=path(m,S0,isB,false).dirs;
+  let cur={...S0,r:0};const left=[],sd=[];
+  m.forEach((row,y)=>[...row].forEach((ch,x)=>{if(ch==='*')left.push({x,y})}));
+  while(left.length){let best=null;for(const s of left){const p=path(m,cur,(x,y)=>x===s.x&&y===s.y,false);if(p&&(!best||p.dirs.length<best.p.dirs.length))best={p,s}}
+    if(!best)break;sd.push(...best.p.dirs);cur={x:best.s.x,y:best.s.y,r:0};left.splice(left.indexOf(best.s),1)}
+  const fin=path(m,cur,isB,false);if(fin)sd.push(...fin.dirs);
+  const opp={up:'down',down:'up',left:'right',right:'left'};let loopy=st.slice();
+  for(const d of ['up','down','right','left']){const nx=S0.x+DIR[d][0],ny=S0.y+DIR[d][1];if(m[ny]&&m[ny][nx]&&!'RB'.includes(m[ny][nx])){loopy=[d,opp[d],...st];break}}
+  const kinds=mi<2?[st,sd,loopy]:[opt,st,sd,loopy];
+  return kinds.map((prog,i)=>{const c=CLASS[(mi*3+i)%CLASS.length],r=runProg(m,prog);return{nm:c.nm,b:c.b,prog,time:r.time,stars:r.stars.size,arrived:r.arrived}});
+}
+const GH=MAPS.map((_,i)=>makeGhosts(i));
+const OFF=[['-16%','-14%'],['16%','-14%'],['-16%','14%'],['16%','14%']];
+function newCar(){return{mi:0,prog:[],best:{},medal:{},stars:{},open:1,busy:false,res:null}}
+function boardC(m,gh){
+  const C=m[0].length,R=m.length,s=find(m,'S');
+  const cells=m.map((row,y)=>[...row].map((ch,x)=>`<div class="cell ${(x+y)%2?'alt':''}" id="c${x}-${y}">${CELL[ch]||''}</div>`).join('')).join('');
+  const ghosts=gh.map((g,i)=>`<div class="piece ghost" id="gh${i}" style="transform:${tr(s.x,s.y)};--ox:${OFF[i][0]};--oy:${OFF[i][1]}"><div class="gw">${bot(lookOf(g.b),{w:'100%'})}<span class="gt">${g.nm.split(' ')[0]}</span></div></div>`).join('');
+  return `<div class="board" id="bc" style="--c:${C};--r:${R}">${cells}<svg class="trail" id="bt" viewBox="0 0 ${C} ${R}" aria-hidden="true"></svg>${ghosts}<div class="piece" id="me" style="transform:${tr(s.x,s.y)}"><div class="gw">${bot(S.look,{w:'100%'})}</div></div></div>`;
+}
+function trailC(){
+  const g=S.car,m=MAPS[g.mi],r=runProg(m,g.prog),s=find(m,'S');
+  const P=[[s.x+.5,s.y+.5],...r.steps.map(p=>[p.x+.5,p.y+.5])];
+  let h=`<polyline points="${P.map(p=>p.join(',')).join(' ')}" fill="none" stroke="#3E7BFA" stroke-width=".09" stroke-dasharray=".02 .2" stroke-linecap="round" stroke-linejoin="round"/>`;
+  if(r.crash){const f=r.crash.from,x=(f.x+.5+(r.crash.x+.5))/2,y=(f.y+.5+(r.crash.y+.5))/2;h+=`<path d="M${x-.16} ${y-.16} L${x+.16} ${y+.16} M${x+.16} ${y-.16} L${x-.16} ${y+.16}" stroke="#E5484D" stroke-width=".1" stroke-linecap="round"/>`}
+  const t=$('#bt');if(t)t.innerHTML=h;
+}
+function vCarrera(){
+  const g=S.car||(S.car=newCar()),m=MAPS[g.mi],gh=GH[g.mi],r=runProg(m,g.prog),nx=g.prog.length,o=owner(nx),dis=g.busy?'disabled':'';
+  const maps=MAPS.map((_,i)=>{const lock=i>=g.open;return `<button class="mapb" data-map="${i}" aria-pressed="${g.mi===i}" ${lock||g.busy?'disabled':''}><b>Mapa ${i+1}</b><span>${lock?lockI:''}${g.medal[i]?medal(g.medal[i],22):''}${g.stars[i]?starI(18)+g.stars[i]:''}</span></button>`}).join('');
+  const slots=Array.from({length:MAXP},(_,i)=>{const f=i<nx,bad=r.crash&&r.crash.i===i;return `<span class="sl ${f?'f':''} ${i===nx&&!g.busy?'nx':''} ${bad?'bad':''}" style="--kc:${KIDS[owner(i)].c}">${f?arrow(g.prog[i],34):tok(owner(i),18)}</span>`}).join('');
+  const est=r.arrived?`${clock} Tarda ${r.time}`:r.crash?`${clock} ¡Choca!`:`${clock} No llega`;
+  const list=[...gh].sort((a,b)=>a.time-b.time).map(x=>`<li>${bot(lookOf(x.b),{w:40})}<span>${x.nm}${x.stars?` <small class="small">${starI(14)}${x.stars}</small>`:''}</span><b>${clock} ${x.time}</b></li>`).join('')+(g.best[g.mi]!=null?`<li class="me">${bot(S.look,{w:40})}<span>Nuestro récord</span><b>${clock} ${g.best[g.mi]}</b></li>`:'');
+  return `<div class="maps">${maps}</div>
+<div class="g1"><div class="card"><div class="row" style="justify-content:space-between;margin-bottom:10px"><h3 style="margin:0">Mapa ${g.mi+1}</h3><span class="clock">${est}</span></div>
+${boardC(m,gh)}
+<div class="slots">${slots}</div>
+<div class="who" style="--kc:${KIDS[o].c}">${tok(o,28)}<span>${nx>=MAXP?'¡No entran más flechas!':`Le toca a ${KIDS[o].n}: poné una flecha`}</span></div>
+<div class="pad" style="--kc:${KIDS[o].c}">${['left','up','down','right'].map(d=>`<button class="ar" data-ar="${d}" ${dis} aria-label="Flecha">${arrow(d,52)}</button>`).join('')}<button class="btn alt" data-act="undo" ${dis}>Borrar una</button><button class="btn alt" data-act="clear" ${dis}>Borrar todo</button></div></div>
+<div class="side"><div class="card"><h3>Corren contra la clase</h3><ul class="ghl">${list}</ul><p class="small">Son los mejores caminos que armaron otras compus. Corren todos juntos, como fantasmas.</p></div>
+<div class="cap" id="cap">${g.res||'Barro: frena. Rayo: acelera. Estrellas: suman. ¡YA cuando estén listos!'}</div>
+<button class="btn" data-act="race" ${g.busy||!nx?'disabled':''}>¡YA!</button></div></div>
+<div class="card note"><h3>Cómo serían los 40 minutos</h3><div class="timeline"><div><b>0 a 5</b>Decoran el robot y prueban el mapa 1 todos juntos.</div><div><b>5 a 30</b>Cada compu avanza a su ritmo. Llegar abre el mapa siguiente. Repetir sirve para mejorar el récord y sacar medalla.</div><div><b>Siempre</b>El mejor camino de cada compu pasa a ser un fantasma para las demás. Si alguien mejora, todos tienen un rival nuevo.</div><div><b>30 a 40</b>Gran final en el proyector: el mapa 6 con los fantasmas de toda la clase corriendo juntos.</div></div></div>`;
+}
+async function walkC(id,steps,t){
+  const el=$('#'+id);if(!el)return;
+  for(const s of steps){if(t!==gtok)return;const d=s.c*UNIT;el.style.transition=`transform ${d*.9}ms linear`;el.style.transform=tr(s.x,s.y);if(id==='me')snd(500+s.i*20,.05,'triangle',.03);await sleep(d)}
+}
+async function race(){
+  const g=S.car;if(g.busy||!g.prog.length)return;
+  const m=MAPS[g.mi],gh=GH[g.mi],t=gtok;g.busy=true;g.res=null;render();
+  const me=runProg(m,g.prog);
+  $('#cap').textContent='¡YA!';snd(520,.25,'triangle',.06,780);
+  await Promise.all([walkC('me',me.steps,t),...gh.map((x,i)=>walkC('gh'+i,runProg(m,x.prog).steps,t))]);
+  if(t!==gtok)return;
+  if(me.crash){$('#me').classList.add('bump');snd(140,.25,'square',.07)}
+  await sleep(500);if(t!==gtok)return;
+  const tm=me.arrived?me.time:Infinity,pos=gh.filter(x=>x.time<tm).length+1;
+  let res;
+  if(!me.arrived)res=`<span class="bad">${me.crash?'¡Plonk! Chocaron en la flecha roja.':'No llegaron al botón.'}</span> ¡Arreglen el camino y prueben de nuevo!`;
+  else{
+    if(pos===1)res=`<span class="good">¡Salieron 1ros! Le ganaron a toda la clase.</span>`;
+    else{const nxt=gh.filter(x=>x.time<tm).sort((a,b)=>b.time-a.time)[0];res=`<span class="good">¡Llegaron ${ORD[pos]}!</span> Para pasar a ${nxt.nm} tienen que tardar menos de ${nxt.time}.`}
+    if(me.stars.size)res+=` Juntaron ${me.stars.size} estrella${me.stars.size>1?'s':''}.`;
+    g.best[g.mi]=Math.min(g.best[g.mi]??Infinity,tm);
+    if(pos<=3)g.medal[g.mi]=Math.min(g.medal[g.mi]||9,pos);
+    g.stars[g.mi]=Math.max(g.stars[g.mi]||0,me.stars.size);
+    if(g.mi+1>=g.open&&g.open<MAPS.length){g.open=g.mi+2;res+=` <b>¡Se abrió el mapa ${g.open}!</b>`}
+    snd(pos===1?880:660,.4,'triangle',.07,pos===1?1320:880);
+  }
+  g.res=res;g.busy=false;
+  const fin=[['me',me.steps],...gh.map((x,i)=>['gh'+i,runProg(m,x.prog).steps])];
+  render();
+  fin.forEach(([id,st])=>{if(st.length){const l=st.at(-1),el=$('#'+id);el.style.transition='none';el.style.transform=tr(l.x,l.y)}});
+}
+
+/* ---------- choque de chatarras ---------- */
+const WP={
+  nada:{n:'Nada',c:0,e:'Vacío'},
+  sierra:{n:'Sierra',c:2,dmg:2,cd:.5,hp:6,e:'Corta rápido'},
+  guante:{n:'Guante',c:2,dmg:3,cd:.9,hp:6,kb:7,e:'Pega y lo aleja'},
+  escudo:{n:'Escudo',c:1,hp:16,e:'Aguanta golpes'},
+  taladro:{n:'Taladro',c:3,dmg:5,cd:1.1,hp:7,e:'Pega muy fuerte'},
+  pinchos:{n:'Pinchos',c:2,dmg:1,cd:.35,hp:12,e:'Pinchan y aguantan'},
+  martillo:{n:'Martillo',c:4,dmg:7,cd:1.8,e:'¡Martillazo!'},
+  cohete:{n:'Cohete',c:3,dmg:3,cd:2,range:1,e:'Dispara de lejos'},
+  turbo:{n:'Turbo',c:2,e:'Arranca y embiste'},
+  caja:{n:'Caja extra',c:2,e:'Más vida'},
+  liviano:{n:'Liviano',c:0,e:'Rápido, poca vida'},
+  pesado:{n:'Pesado',c:3,e:'Lento, mucha vida'},
+  chicas:{n:'Ruedas chicas',c:0,e:'Rápidas'},
+  grandes:{n:'Ruedas grandes',c:2,e:'Empujan más'},
+  orugas:{n:'Orugas',c:3,e:'Empujan muchísimo'}
+};
+const CSL=[
+  {k:'cuerpo',t:'Cuerpo',o:['liviano','pesado']},
+  {k:'ruedas',t:'Ruedas',o:['chicas','grandes','orugas']},
+  {k:'ft',t:'Frente de arriba',o:['nada','sierra','guante','escudo','taladro','pinchos']},
+  {k:'fb',t:'Frente de abajo',o:['nada','sierra','guante','escudo','taladro','pinchos']},
+  {k:'top',t:'Techo',o:['nada','martillo','cohete']},
+  {k:'back',t:'Atrás',o:['nada','turbo','caja']}
+];
+const LOCKED=['taladro','martillo','orugas','pinchos','cohete','turbo','caja'];
+const RIVC=[
+  {ci:0,cfg:{cuerpo:'liviano',ruedas:'chicas',ft:'sierra',fb:'nada',top:'nada',back:'nada'}},
+  {ci:1,cfg:{cuerpo:'liviano',ruedas:'grandes',ft:'sierra',fb:'escudo',top:'nada',back:'nada'}},
+  {ci:2,cfg:{cuerpo:'pesado',ruedas:'chicas',ft:'sierra',fb:'sierra',top:'nada',back:'nada'}},
+  {ci:3,cfg:{cuerpo:'pesado',ruedas:'grandes',ft:'taladro',fb:'escudo',top:'cohete',back:'nada'}},
+  {ci:4,cfg:{cuerpo:'liviano',ruedas:'orugas',ft:'pinchos',fb:'escudo',top:'martillo',back:'turbo'}},
+  {ci:6,cfg:{cuerpo:'pesado',ruedas:'orugas',ft:'taladro',fb:'pinchos',top:'martillo',back:'caja'}}
+];
+const FRONT={
+  nada:()=>'',
+  sierra:y=>`<rect x="164" y="${y-4}" width="16" height="8" fill="#6b6877" ${K}/><polygon class="spin" points="${pts(190,y,12,8,10)}" fill="#C9C6CF" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/><circle cx="190" cy="${y}" r="3.5" fill="${INK}"/>`,
+  guante:y=>`<path d="M166 ${y} l4 -6 l5 12 l5 -12 l5 12 l3 -6" fill="none" stroke="#6b6877" stroke-width="4" stroke-linejoin="round"/><circle cx="197" cy="${y}" r="10" fill="#F76B15" ${K}/><path d="M192 ${y-4} q5 -3 9 0" stroke="#fff" stroke-width="2.5" fill="none" stroke-linecap="round"/>`,
+  escudo:y=>`<path d="M174 ${y-11} Q194 ${y} 174 ${y+11} L166 ${y+11} Q184 ${y} 166 ${y-11} Z" fill="#3E7BFA" ${K}/>`,
+  taladro:y=>`<rect x="164" y="${y-7}" width="10" height="14" fill="#6b6877" ${K}/><path d="M174 ${y-9} L206 ${y} L174 ${y+9} Z" fill="#FFC53D" ${K}/><path d="M182 ${y-6} l3 12 M191 ${y-4} l2 8" stroke="${INK}" stroke-width="2"/>`,
+  pinchos:y=>[-7,0,7].map(dy=>`<path d="M166 ${y+dy-4} L190 ${y+dy} L166 ${y+dy+4} Z" fill="#C9C6CF" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/>`).join('')
+};
+const TOPP={
+  nada:()=>'',
+  martillo:T=>`<g class="swing"><rect x="146" y="${T-34}" width="7" height="36" fill="#B07A4A" ${K}/><rect x="134" y="${T-48}" width="40" height="18" rx="4" fill="#6b6877" ${K}/></g>`,
+  cohete:T=>`<rect x="146" y="${T-20}" width="8" height="22" fill="#6b6877" ${K}/><rect x="128" y="${T-34}" width="48" height="16" rx="8" fill="#E5484D" ${K}/><path d="M176 ${T-34} l10 8 l-10 8 z" fill="#FFE14D" ${K}/>`
+};
+const BACKP={
+  nada:()=>'',
+  turbo:T=>`<path class="flame" d="M14 ${T+10} l-14 5 l14 4 z M14 ${T+26} l-14 5 l14 4 z" fill="#F76B15" stroke="${INK}" stroke-width="2"/><rect x="14" y="${T+9}" width="30" height="11" rx="3" fill="#6b6877" ${K}/><rect x="14" y="${T+25}" width="30" height="11" rx="3" fill="#6b6877" ${K}/>`,
+  caja:T=>`<rect x="6" y="${T}" width="38" height="38" rx="3" fill="#C98B4E" ${K}/><path d="M6 ${T} L44 ${T+38} M44 ${T} L6 ${T+38}" stroke="${INK}" stroke-width="3"/>`
+};
+const WHEELS={
+  chicas:[66,146].map(x=>`<circle cx="${x}" cy="124" r="15" fill="${INK}"/><circle cx="${x}" cy="124" r="6" fill="#FFC53D" stroke="${INK}" stroke-width="3"/>`).join(''),
+  grandes:[64,148].map(x=>`<circle cx="${x}" cy="119" r="21" fill="${INK}"/><circle cx="${x}" cy="119" r="8" fill="#FFC53D" stroke="${INK}" stroke-width="3"/>`).join(''),
+  orugas:`<rect x="34" y="106" width="146" height="34" rx="17" fill="#6b6877" ${K}/>`+[54,88,122,158].map(x=>`<circle cx="${x}" cy="123" r="9" fill="#C9C6CF" stroke="${INK}" stroke-width="3"/>`).join('')
+};
+function face(lk,T){
+  const c=COLS[lk.color],y=T-13,e=lk.eyes;
+  let s=`<circle cx="104" cy="${y}" r="14" fill="${c}" stroke="${INK}" stroke-width="3"/>`;
+  if(e===2)s+=`<circle cx="104" cy="${y-1}" r="5" fill="#fff" stroke="${INK}" stroke-width="2"/><circle cx="105" cy="${y-1}" r="2" fill="${INK}"/>`;
+  else if(e===3)s+=`<rect x="95" y="${y-5}" width="18" height="7" rx="3.5" fill="#7FE3FF" stroke="${INK}" stroke-width="2"/>`;
+  else if(e===4)s+=`<path d="M96 ${y-1} q3 3 6 0 M106 ${y-1} q3 3 6 0" fill="none" stroke="${INK}" stroke-width="2"/>`;
+  else s+=`<circle cx="99" cy="${y-1}" r="3" fill="#fff" stroke="${INK}" stroke-width="1.5"/><circle cx="109" cy="${y-1}" r="3" fill="#fff" stroke="${INK}" stroke-width="1.5"/><circle cx="100" cy="${y-1}" r="1.3" fill="${INK}"/><circle cx="110" cy="${y-1}" r="1.3" fill="${INK}"/>`+(e===1?`<path d="M94 ${y-7} l7 2 M114 ${y-7} l-7 2" stroke="${INK}" stroke-width="2"/>`:'');
+  return s;
+}
+function machine(cfg,lk,{w='100%',flip=false,cls=''}={}){
+  const heavy=cfg.cuerpo==='pesado',T=heavy?56:64,c=COLS[lk.color];
+  let s=`<g class="p-back">${BACKP[cfg.back](T)}</g>${WHEELS[cfg.ruedas]}`;
+  s+=heavy?`<rect x="34" y="${T}" width="142" height="54" rx="8" fill="${c}" ${K}/>`+[[44,T+10],[166,T+10],[44,T+44],[166,T+44]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="3.5" fill="${INK}"/>`).join(''):`<rect x="40" y="${T}" width="130" height="44" rx="10" fill="${c}" ${K}/>`;
+  s+=`<rect x="${heavy?150:146}" y="${T+4}" width="18" height="${heavy?46:36}" rx="6" fill="${INK}" opacity=".13"/><path d="M${heavy?46:52} ${T+10} H${heavy?100:96}" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".5"/>`;
+  s+=`<path d="M76 ${T+2} A28 28 0 0 1 132 ${T+2} Z" fill="#d6f1ff" ${K}/>${face(lk,T)}<path d="M84 ${T-8} Q88 ${T-20} 100 ${T-24}" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" opacity=".7"/>`;
+  s+=`<g class="p-top">${TOPP[cfg.top](T)}</g><g class="p-ft">${FRONT[cfg.ft](T+12)}</g><g class="p-fb">${FRONT[cfg.fb](T+33)}</g>`;
+  return `<svg class="mach ${cls}" viewBox="-6 -24 222 172" width="${w}" aria-hidden="true"><ellipse cx="108" cy="142" rx="88" ry="6" fill="${INK}" opacity=".15"/>${flip?`<g transform="matrix(-1 0 0 1 210 0)">${s}</g>`:s}</svg>`;
+}
+function newCha(){return{cfg:{cuerpo:'liviano',ruedas:'chicas',ft:'sierra',fb:'nada',top:'nada',back:'nada'},earned:[0,0,0],keys:0,boxes:0,unl:[],ri:0,wins:{},busy:false,res:'',fast:false,gift:null,log:[]}}
+const isLocked=k=>LOCKED.includes(k)&&!S.cha.unl.includes(k);
+function wallet2(k){const g=S.cha;let w=(S.n===2?5:4)+g.earned[k];CSL.forEach((s,i)=>{if(owner(i)===k)w-=WP[g.cfg[s.k]].c});return w}
+function mk(cfg){
+  const hp=(cfg.cuerpo==='pesado'?32:20)+(cfg.ruedas==='grandes'?4:0)+(cfg.back==='caja'?8:0);
+  const sp={chicas:16,grandes:12,orugas:8}[cfg.ruedas]-(cfg.cuerpo==='pesado'?3:0);
+  const push={chicas:1,grandes:2,orugas:4}[cfg.ruedas]+(cfg.cuerpo==='pesado'?1:0);
+  return{cfg,hp,hpMax:hp,sp:Math.max(5,sp),push,len:cfg.cuerpo==='pesado'?24:21,parts:{ft:{hp:WP[cfg.ft].hp||0},fb:{hp:WP[cfg.fb].hp||0}},cd:{ft:.3,fb:.45,top:.6},turbo:cfg.back==='turbo'?1.5:0,rammed:false,wt:0,wallHits:0,dealt:0};
+}
+function cstats(cfg){
+  const M=mk(cfg);let atk=0;['ft','fb','top'].forEach(s=>{const w=WP[cfg[s]];if(w.dmg)atk+=w.dmg/w.cd});
+  return{atk:Math.round(atk),vida:M.hp+M.parts.ft.hp+M.parts.fb.hp,push:M.push,sp:M.sp};
+}
+function csim(ca,cb){
+  const A=mk(ca),B=mk(cb),fr=[],dt=.1;A.x=20;B.x=80;let t=0;
+  const hit=(O,M,d,ev,to)=>{M.dealt+=d;const fp=['ft','fb'].filter(s=>O.parts[s].hp>0).sort((a,b)=>O.parts[b].hp-O.parts[a].hp)[0];
+    if(fp){O.parts[fp].hp-=d;ev.push({ty:'hit',to,d});if(O.parts[fp].hp<=0)ev.push({ty:'off',to,slot:fp})}else{O.hp-=d;ev.push({ty:'hit',to,d,body:1})}};
+  const gapOf=()=>(B.x-B.len/2)-(A.x+A.len/2);
+  while(t<40&&A.hp>0&&B.hp>0){
+    t+=dt;const ev=[];let gap=gapOf();
+    if(gap>.01){A.x+=A.sp*(A.turbo>0?2.2:1)*dt;B.x-=B.sp*(B.turbo>0?2.2:1)*dt;gap=gapOf();
+      if(gap<0){A.x+=gap/2;B.x-=gap/2;
+        for(const [M,O,to,s] of [[A,B,'B',1],[B,A,'A',-1]])if(M.turbo>0&&!M.rammed){M.rammed=true;O.x+=8*s;hit(O,M,3,ev,to);ev.push({ty:'ram'})}}}
+    else{const net=(A.push-B.push)*1.6*dt;A.x+=net;B.x+=net}
+    A.turbo-=dt;B.turbo-=dt;
+    for(const [M,to] of [[A,'A'],[B,'B']]){
+      let wall=false;if(M.x-M.len/2<2){M.x=2+M.len/2;wall=true}if(M.x+M.len/2>98){M.x=98-M.len/2;wall=true}
+      if(wall){M.wt+=dt;if(M.wt>=.5){M.wt=0;M.hp-=1;M.wallHits++;ev.push({ty:'wall',to})}}else M.wt=0;
+    }
+    gap=gapOf();if(gap<0){A.x+=gap/2;B.x-=gap/2;gap=0}
+    const contact=gap<=.6;
+    for(const [M,O,by,to,s] of [[A,B,'A','B',1],[B,A,'B','A',-1]]){
+      for(const sl of ['ft','fb','top']){const wp=WP[M.cfg[sl]];if(!wp.dmg)continue;if(sl!=='top'&&M.parts[sl].hp<=0)continue;
+        M.cd[sl]-=dt;if(M.cd[sl]>0||(!wp.range&&!contact))continue;
+        M.cd[sl]=wp.cd;ev.push({ty:'fire',by,sl,k:M.cfg[sl]});hit(O,M,wp.dmg,ev,to);if(wp.kb)O.x+=wp.kb*s}
+    }
+    for(const M of [A,B])M.x=Math.max(2+M.len/2,Math.min(98-M.len/2,M.x));
+    gap=gapOf();if(gap<0){A.x+=gap/2;B.x-=gap/2}
+    fr.push({xa:A.x,xb:B.x,ha:Math.max(0,A.hp),hb:Math.max(0,B.hp),ev});
+  }
+  const win=B.hp<=0&&A.hp>0?'A':A.hp<=0&&B.hp>0?'B':(A.hp/A.hpMax>=B.hp/B.hpMax?'A':'B');
+  return{fr,win,A,B};
+}
+function statBars(st){
+  const r=(n,v,mx,c)=>`<div class="stat" style="grid-template-columns:96px minmax(0,1fr) 34px"><span>${n}</span><span class="bar"><i style="width:${Math.min(100,v/mx*100)}%;background:${c}"></i></span><b>${v}</b></div>`;
+  return r('Ataque',st.atk,12,'#F76B15')+r('Vida',st.vida,70,'#E5484D')+r('Empuje',st.push,5,'#8E4EC6')+r('Rapidez',st.sp,16,'#FFC53D');
+}
+function vChatarra(){
+  const g=S.cha||(S.cha=newCha()),rv=RIVC[g.ri],rlk=lookOf(CLASS[rv.ci].b);
+  const wal=KIDS.slice(0,S.n).map((k,i)=>`<span style="--kc:${k.c}">${tok(i,24)}${bolt(22)} ${wallet2(i)}</span>`).join('');
+  const parts=CSL.map((sl,i)=>{const o=owner(i),cur=g.cfg[sl.k];
+    const tiles=sl.o.map(k=>{const lk=isLocked(k),can=wallet2(o)+WP[cur].c-WP[k].c>=0;
+      if(lk)return `<button class="tile mtile" disabled><span class="lockq">?</span><span>Caja sorpresa</span></button>`;
+      return `<button class="tile mtile" data-cp="${sl.k}" data-v="${k}" aria-pressed="${cur===k}" ${!can||g.busy?'disabled':''}>${machine({...g.cfg,[sl.k]:k},S.look,{w:104})}<span>${WP[k].n}</span><span class="cost">${bolt(18)} ${WP[k].c}</span><span class="ef">${WP[k].e}</span></button>`}).join('');
+    return `<div class="part"><div class="lab">${tok(o,24)}${sl.t} <small class="small">(elige ${KIDS[o].n})</small></div><div class="tiles">${tiles}</div></div>`}).join('');
+  const rvs=RIVC.map((r,i)=>`<button class="rv" data-rc="${i}" aria-pressed="${g.ri===i}" ${g.busy?'disabled':''}>${machine(r.cfg,lookOf(CLASS[r.ci].b),{w:110,flip:true})}<span>${CLASS[r.ci].nm}</span>${g.wins[i]?'<span class="won">¡Le ganamos!</span>':`<span class="small">${'★'.repeat(Math.ceil((i+1)/2))}</span>`}</button>`).join('');
+  const keys=`<span class="keys">${keyI} ${g.keys}/2</span>`;
+  const gift=g.boxes>0?`<div class="card" style="margin-top:12px"><div class="row" style="justify-content:space-between"><h3 style="margin:0">¡Tienen ${g.boxes} caja${g.boxes>1?'s':''} sorpresa!</h3><button class="btn giftb" data-act="open">Abrir la caja</button></div></div>`:'';
+  const giftRes=g.gift?`<div class="card tape" style="margin-top:14px"><div class="boxc">${machine({...g.cfg,...{[CSL.find(s=>s.o.includes(g.gift)).k]:g.gift}},S.look,{w:200})}<div><h3>¡Pieza nueva: ${WP[g.gift].n}!</h3><p>${WP[g.gift].e}. Ya la pueden poner en su máquina.</p></div></div></div>`:'';
+  return `<div class="cha"><div class="card">${machine(g.cfg,S.look)}<div class="nm">${myName()}</div>${statBars(cstats(g.cfg))}
+<p class="small" style="margin-top:10px">Las cajas sorpresa traen piezas nuevas. Cada pelea da llaves: ganar da 2 y perder da 1. Con 2 llaves se abre una caja. ${keys}</p></div>
+<div class="card"><h3>Tornillos de cada uno</h3><div class="wal">${wal}</div>${parts}</div></div>
+${gift}${giftRes}
+<h3 style="margin-top:22px">Máquinas de la clase</h3><div class="rivals">${rvs}</div>
+<div class="carena" id="ca"><div class="ground"></div><div class="spk l"></div><div class="spk r"></div>
+<div class="hpb l"><span>${myName()}</span><span class="bar"><i id="ha"></i></span></div><div class="hpb r"><span>${CLASS[rv.ci].nm}</span><span class="bar"><i id="hb"></i></span></div>
+<div class="mc" id="mA">${machine(g.cfg,S.look)}</div><div class="mc" id="mB">${machine(rv.cfg,rlk,{flip:true})}</div><div class="pop" id="pop"></div></div>
+<div class="row" style="justify-content:center"><button class="btn" data-act="crash" ${g.busy?'disabled':''}>¡A chocar contra ${CLASS[rv.ci].nm}!</button><button class="btn alt" data-act="fast" aria-pressed="${g.fast}">${g.fast?'Velocidad normal':'Más rápido'}</button></div>
+<div class="res">${g.res}</div>
+<div class="card note"><h3>Cómo serían los 40 minutos</h3><div class="timeline"><div><b>0 a 5</b>Decoran el robot piloto y arman la primera máquina con lo que tienen.</div><div><b>5 a 30</b>Chocan contra las máquinas de otras compus. Cada pelea da tornillos y llaves para mejorar, y las cajas traen piezas nuevas.</div><div><b>Siempre</b>Si cambian la máquina, las otras compus pelean contra la versión nueva. Siempre hay revancha.</div><div><b>30 a 40</b>Torneo final en el proyector: todas las máquinas de la clase en llaves, con la hinchada de todos.</div></div></div>`;
+}
+function placeM(f){
+  const A=$('#ca');if(!A)return;const W=A.clientWidth,a=$('#mA'),b=$('#mB'),mw=a.offsetWidth;
+  a.style.transform=`translateX(${f.xa/100*W-mw*.5}px)`;b.style.transform=`translateX(${f.xb/100*W-mw*.5}px)`;
+  if(f.ha!=null&&S.cha.A){$('#ha').style.width=(f.ha/S.cha.A.hpMax*100)+'%';$('#hb').style.width=(f.hb/S.cha.B.hpMax*100)+'%'}
+}
+function dmgAt(sel,txt){const el=$(sel);if(!el)return;const d=document.createElement('span');d.className='dmg';d.textContent=txt;el.appendChild(d);setTimeout(()=>d.remove(),850)}
+let lastPop=0;
+function fx(e){
+  const who=s=>s==='A'?'#mA':'#mB';
+  if(e.ty==='hit'){dmgAt(who(e.to),'-'+e.d);const el=$(who(e.to));el.classList.remove('sh');void el.offsetWidth;el.classList.add('sh');snd(e.body?180:320,.06,'square',.03)}
+  if(e.ty==='off'){const p=$(who(e.to)+' .p-'+e.slot);if(p)p.classList.add('off');pop('¡Se cayó una pieza!');snd(500,.4,'triangle',.06,120)}
+  if(e.ty==='fire'&&e.k==='martillo'){const s=$(who(e.by)+' .swing');if(s){s.classList.remove('go');void s.getBoundingClientRect();s.classList.add('go')}snd(120,.15,'square',.06)}
+  if(e.ty==='fire'&&e.k==='cohete'){const A=$('#ca'),from=$(who(e.by)),to=$(who(e.by==='A'?'B':'A'));if(A&&from&&to){const r=document.createElement('span');r.className='proj';const ar=A.getBoundingClientRect(),fr=from.getBoundingClientRect(),tr2=to.getBoundingClientRect();r.style.left=(fr.left-ar.left+fr.width/2)+'px';A.appendChild(r);requestAnimationFrame(()=>{r.style.left=(tr2.left-ar.left+tr2.width/2)+'px'});setTimeout(()=>r.remove(),330)}snd(700,.2,'sawtooth',.04,300)}
+  if(e.ty==='wall'&&performance.now()-lastPop>1500){lastPop=performance.now();pop('¡Contra los pinchos!')}
+  if(e.ty==='ram'){pop('¡Embestida!');snd(200,.3,'sawtooth',.07,60)}
+}
+async function crash(){
+  const g=S.cha;if(g.busy)return;
+  const t=gtok,rv=RIVC[g.ri],R=csim(g.cfg,rv.cfg);g.A=R.A;g.B=R.B;
+  g.busy=true;g.res='';g.gift=null;render();$('#ca').scrollIntoView({block:'center',behavior:'smooth'});
+  placeM({xa:20,xb:80,ha:R.A.hpMax,hb:R.B.hpMax});
+  await sleep(700);if(t!==gtok)return;pop('¡A chocar!');snd(520,.25,'triangle',.06,780);await sleep(600);
+  for(const f of R.fr){if(t!==gtok)return;placeM(f);f.ev.forEach(fx);await sleep(g.fast?45:95)}
+  await sleep(500);if(t!==gtok)return;
+  const won=R.win==='A',lose=$(won?'#mB':'#mA');lose.style.transition='transform .9s ease-in,opacity .9s';lose.style.transform+=` rotate(${won?25:-25}deg) translateY(16px)`;lose.style.opacity='.55';
+  pop(won?'¡Ganamos!':'¡Casi!');snd(won?660:330,.4,'triangle',.07,won?990:200);
+  for(let k=0;k<S.n;k++)g.earned[k]+=won?3:1;
+  g.keys+=won?2:1;while(g.keys>=2&&g.unl.length+g.boxes<LOCKED.length){g.keys-=2;g.boxes++}
+  if(won)g.wins[g.ri]=1;
+  let hint='';
+  if(!won){
+    let sl,txt;
+    if(R.A.wallHits>=3){sl='ruedas';txt='Los empujaron contra los pinchos. Unas ruedas que empujen más los ayudarían.'}
+    else if(R.A.dealt<R.B.dealt*.6){sl='ft';txt='Le pegaron poco. Prueben un arma más fuerte adelante.'}
+    else{sl='fb';txt='Les sacaron vida muy rápido. Un escudo o pinchos adelante los protegen.'}
+    const o=owner(CSL.findIndex(s=>s.k===sl));
+    hint=`<div class="hint"><b>Pista:</b> ${txt} Le toca a ${tok(o,22)} <b>${KIDS[o].n}</b>.</div>`;
+  }
+  await sleep(900);if(t!==gtok)return;
+  g.busy=false;
+  g.res=`<div class="card tape"><h3>${won?`¡Ganó ${myName()}!`:`Esta vez ganó ${CLASS[rv.ci].nm}`}</h3><p>${bolt(22)} +${won?3:1} tornillos para cada uno. ${keyI} +${won?2:1} llave${won?'s':''}.</p>${hint}</div>`;
+  render();
+}
+function openBox(){
+  const g=S.cha,left=LOCKED.filter(k=>!g.unl.includes(k));if(!g.boxes||!left.length)return;
+  g.boxes--;const k=left[Math.floor(Math.random()*left.length)];g.unl.push(k);g.gift=k;
+  snd(520,.15,'triangle',.06,780);setTimeout(()=>snd(780,.3,'triangle',.06,1200),150);render();
+}
+
+/* ---------- proyector ---------- */
+function vProyector(){
+  const c=S.car||newCar(),h=S.cha||newCha();
+  const rec=MAPS.map((_,i)=>{const all=[...GH[i].map(x=>({nm:x.nm,b:lookOf(x.b),t:x.time})),...(c.best[i]!=null?[{nm:myName(),b:S.look,t:c.best[i],me:1}]:[])].sort((a,b)=>a.t-b.t||(b.me||0)-(a.me||0))[0];
+    return `<li class="${all.me?'me':''}"><span>M${i+1}</span>${bot(all.b,{w:40})}<span>${all.nm}</span><b>${clock} ${all.t}</b></li>`}).join('');
+  const wins=Object.keys(h.wins).length;
+  const liga=[...RIVC.map((r,i)=>({nm:CLASS[r.ci].nm,cfg:r.cfg,b:lookOf(CLASS[r.ci].b),w:[2,3,4,5,6,7][i]})),{nm:myName(),cfg:h.cfg,b:S.look,w:wins,me:1}].sort((a,b)=>b.w-a.w);
+  return `<div class="pj"><div class="card"><h2>Récords de la carrera</h2><p class="small">El más rápido de cada mapa. Si una compu lo supera, aparece acá al toque.</p><ul class="lg">${rec}</ul></div>
+<div class="card"><h2>Liga de chatarras</h2><p class="small">Victorias de cada máquina contra las demás.</p><ul class="lg">${liga.map((x,i)=>`<li class="${x.me?'me':''}"><span>${i+1}</span>${machine(x.cfg,x.b,{w:56})}<span>${x.nm}</span><b>${x.w}</b></li>`).join('')}</ul></div></div>
+<div class="card note"><h3>La final de la clase</h3><p>En los últimos 10 minutos el proyector pasa a modo final: la gran carrera del mapa 6 con los fantasmas de todas las compus o el torneo de chatarras en llaves. Todos miran y alientan a su compu.</p></div>`;
+}
+
+/* ---------- render & events ---------- */
+const V={inicio:vInicio,carrera:vCarrera,chatarra:vChatarra,proyector:vProyector};
+function render(){
+  $('#steps').innerHTML=TABS.map(([k,t])=>`<button class="step" data-go="${k}" ${S.scr===k?'aria-current="page"':''}>${t}</button>`).join('');
+  $('#mtext').textContent=MISSION[S.scr];
+  $('#main').innerHTML=V[S.scr]();
+  if(S.scr==='carrera')trailC();
+  if(S.scr==='chatarra')placeM({xa:20,xb:80});
+}
+function go(s){gtok++;if(S.car)S.car.busy=false;if(S.cha)S.cha.busy=false;S.scr=s;render();window.scrollTo(0,0);try{history.replaceState(null,'','#'+s)}catch(e){}}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b||b.disabled)return;const d=b.dataset;
+  if(b.id==='say')return say(MISSION[S.scr]);
+  if(d.go)return go(d.go);
+  if(d.n){S.n=+d.n;snd(500,.08);if(S.cha){S.cha.cfg=newCha().cfg}return render()}
+  if(d.look){S.look[d.look]=+d.v;snd(640,.07,'triangle');return render()}
+  const c=S.car,h=S.cha;
+  if(d.map!=null){c.mi=+d.map;c.prog=[];c.res=null;return render()}
+  if(d.ar){if(c.prog.length<MAXP){c.prog.push(d.ar);c.res=null;snd(560+c.prog.length*25,.07,'triangle')}return render()}
+  if(d.act==='undo'){c.prog.pop();return render()}
+  if(d.act==='clear'){c.prog=[];return render()}
+  if(d.act==='race')return race();
+  if(d.cp){h.cfg[d.cp]=d.v;h.res='';h.gift=null;snd(640,.08,'triangle');return render()}
+  if(d.rc!=null){h.ri=+d.rc;h.res='';snd(500,.06);return render()}
+  if(d.act==='crash')return crash();
+  if(d.act==='fast'){h.fast=!h.fast;return render()}
+  if(d.act==='open')return openBox();
+});
+$('#say').innerHTML=speaker;
+new ResizeObserver(()=>{if(S.scr==='chatarra'&&S.cha&&!S.cha.busy)placeM({xa:20,xb:80})}).observe(document.body);
+window.claude?.hot?.snapshot?.(()=>({S:{...S,car:S.car&&{...S.car,busy:false},cha:S.cha&&{...S.cha,busy:false,A:null,B:null}}}));
+const start=d=>{if(d&&d.S)Object.assign(S,d.S);const h=location.hash.slice(1);if(V[h])S.scr=h;render()};
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+window.__T={S,GH,MAPS,csim,RIVC,cstats};
+}
+</script>
+</body>
+</html>
