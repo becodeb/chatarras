@@ -242,7 +242,7 @@ test('bot fight: start, frames, end with box, offer and openBox', async () => {
   await setPhase('liga');
   const t = await join(['Juli', 'Tomi']);
   assert.equal((await post('fightBot', { ...t.tok, bot: 1 })).json.error, 'bot_locked');
-  assert.equal((await post('fightBot', { ...t.tok, bot: 99 })).json.error, 'bad_bot');
+  assert.equal((await post('fightBot', { ...t.tok, bot: 99999 })).json.error, 'bad_bot');
   const r = await post('fightBot', { ...t.tok, bot: 0 });
   assert.equal(r.status, 200);
   assert.equal((await post('fightBot', { ...t.tok, bot: 0 })).json.error, 'busy_self');
@@ -543,4 +543,51 @@ test('DATA_DIR snapshot survives a restart', async () => {
     S = prev;
     fs.rmSync(dir, { recursive: true, force: true });
   }
+});
+
+// ---------------------------------------------------------------- live parallel tournament
+
+test('challenge is allowed during liga too', async () => {
+  await setPhase('liga');
+  const A = await join(['Ana']);
+  const B = await join(['Beto']);
+  const r = await post('challenge', { ...A.tok, target: B.id });
+  assert.equal(r.status, 200, JSON.stringify(r.json));
+  assert.equal((await post('challenge', { ...B.tok, target: A.id })).json.error, 'busy_self');
+  await A.sse.waitEvent('fightEnd');
+  await setPhase('llegada');
+  assert.equal((await post('challenge', { ...A.tok, target: B.id })).json.error, 'wrong_phase');
+});
+
+test('tournament: a round starts all its fights together; 25 teams reach a champion', async () => {
+  const teams = [];
+  for (let i = 0; i < 25; i++) teams.push(await join([`E${i}`], { connect: i === 0 }));
+  const proj = await projector();
+  await setPhase('torneo');
+  await proj.waitState((s) => s.tournament && s.tournament.state === 'pit');
+  await teacher({ action: 'skipBoxes' });
+  const first = await proj.waitState((s) => s.tournament && s.tournament.state === 'fighting');
+  // 25 teams: 32 slots, 7 byes, 9 real matches in round 0, all live at once.
+  const t0 = first.json.tournament;
+  assert.equal(t0.rounds[0].filter((m) => !m.bye).length, 9);
+  await sleep(80);
+  const live = proj.state.tournament.current;
+  assert.equal(live.length, 9, 'all round-0 fights run simultaneously');
+  assert.equal(new Set(live.map((c) => c.fightId)).size, 9);
+  assert.equal(proj.all('fightStart').filter((e) => e.json.kind === 'torneo').length, 9);
+  // Cheers go to the chosen fight.
+  const spectator = teams[0];
+  const target = live[0].fightId;
+  const mate = proj.all('fightStart').find((e) => e.json.fightId === target).json;
+  if (mate.a.teamId !== spectator.id && mate.b.teamId !== spectator.id) {
+    assert.equal((await post('cheer', { ...spectator.tok, side: 'a' })).json.error, 'no_fight', 'ambiguous without fightId');
+    const ch = await post('cheer', { ...spectator.tok, side: 'a', fightId: target });
+    assert.equal(ch.status, 200);
+    assert.equal((await proj.waitEvent('cheer')).json.fightId, target);
+  }
+  const final = await proj.waitState((s) => s.phase === 'premios', 120000);
+  assert.equal(final.json.tournament.state, 'done');
+  assert.equal(final.json.tournament.rounds.length, 5);
+  assert.ok(final.json.tournament.champion);
+  assert.equal(proj.all('fightEnd').filter((e) => e.json.kind === 'torneo').length, 24);
 });

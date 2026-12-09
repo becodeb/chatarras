@@ -1,5 +1,5 @@
 // The garage: the main student screen (machine, stat bars, slot pickers, cosmetics, phase strip).
-import { PARTS, SLOTS, SLOT_LABELS, SLOT_UNLOCK_WINS, COSMETIC_SLOTS, COSMETIC_KEYS, slotOptions, BOTS } from '../game/parts.js?v=__V__';
+import { PARTS, SLOTS, SLOT_LABELS, SLOT_UNLOCK_WINS, COSMETIC_SLOTS, COSMETIC_KEYS, slotOptions, BOTS, botAt } from '../game/parts.js?v=__V__';
 import { stats, STAT_MAX } from '../game/sim.js?v=__V__';
 import { partIcon, cosmeticIcon } from '../game/draw.js?v=__V__';
 import { $, $$, esc, token, kidTag, machine, ICONS, setHTML, fmtClock, FALLBACK_KIDS } from './ui.js?v=__V__';
@@ -29,7 +29,7 @@ export const missionText = (state) => {
     case 'llegada':
       return ligaAt(state) ? `Decoren su máquina. A las ${ligaAt(state)} empiezan las peleas.` : 'Armá tu máquina. Cada uno elige sus piezas.';
     case 'liga':
-      return me.botsBeaten >= BOTS.length ? '¡Le ganaron a todos los robots!' : `Ganale a ${BOTS[me.botsBeaten].name} para abrir una caja.`;
+      return me.botsBeaten >= BOTS.length ? `Ganale a ${botAt(me.botsBeaten, me.id).name} o desafiá a un compañero.` : `Ganale a ${BOTS[me.botsBeaten].name} para abrir una caja. También podés desafiar a un compañero.`;
     case 'clase':
       return me.revenge ? `¡Revancha! Desafiá otra vez a ${me.revenge.name}.` : 'Desafiá a otro equipo. Peleen juntos con el SÚPER.';
     case 'torneo':
@@ -164,7 +164,7 @@ export function createGarage(root, app) {
 
   // ---------------------------------------------------------------- strip
   function botCard(me, i, mode) {
-    const b = BOTS[i];
+    const b = botAt(i, me.id);
     const beaten = me.botsBeaten > i;
     const next = me.botsBeaten === i;
     const locked = i > me.botsBeaten;
@@ -198,17 +198,25 @@ export function createGarage(root, app) {
   function stripHTML(state) {
     const me = state.me;
     const tn = state.tournament;
-    const bots = (mode) => BOTS.map((_, i) => botCard(me, i, mode)).join('');
+    // The 7 ladder bots, then only the last beaten surprise robots and the next one.
+    const ids = [];
+    for (let i = 0; i < Math.max(BOTS.length, me.botsBeaten + 1); i++) if (i < BOTS.length || i >= me.botsBeaten - 1) ids.push(i);
+    const bots = (mode) => ids.map((i) => botCard(me, i, mode)).join('');
+    const mates = () => {
+      const others = state.teams || [];
+      return others.length ? others.map((t) => teamCard(me, t)).join('') : `<div class="strip-msg small"><p>Todavía no entró nadie más.</p></div>`;
+    };
     switch (state.phase) {
       case 'llegada':
         return `<div class="strip-msg"><div class="strip-big">¡Ya casi!</div><p>Armá tu máquina mientras esperamos a los demás.</p></div><div class="strip-row dim">${bots('locked')}</div>`;
       case 'liga':
-        return `<div class="strip-label">Liga de robots</div><div class="strip-row">${bots('play')}</div>`;
+        {
+          const tab = app.U.stripTab === 'mates' ? 'mates' : 'bots';
+          const tabs = `<div class="strip-tabs"><button class="${tab === 'bots' ? 'on' : ''}" data-act="stripTab" data-tab="bots">Robots</button><button class="${tab === 'mates' ? 'on' : ''}" data-act="stripTab" data-tab="mates">Compañeros</button></div>`;
+          return `${tabs}<div class="strip-row">${tab === 'bots' ? bots('play') : mates()}</div>`;
+        }
       case 'clase': {
-        const others = state.teams || [];
-        const list = others.length
-          ? others.map((t) => teamCard(me, t)).join('')
-          : `<div class="strip-msg small"><p>Todavía no entró nadie más.</p></div>`;
+        const list = mates();
         return `<div class="strip-label">Contra la clase</div><div class="strip-row">${list}<div class="strip-sep"><span>Practicar</span></div>${bots('play')}</div>`;
       }
       case 'torneo': {
@@ -227,7 +235,7 @@ export function createGarage(root, app) {
     const me = state.me;
     const tn = state.tournament;
     const sig = JSON.stringify([
-      state.phase, me.botsBeaten, me.revenge, me.blocked, me.cfg, me.look,
+      state.phase, app.U.stripTab, me.id, me.botsBeaten, me.revenge, me.blocked, me.cfg, me.look,
       (state.teams || []).map((t) => [t.id, t.cfg, t.look, t.copas, t.busy, t.protected]),
       tn && [tn.state, tn.round],
     ]);

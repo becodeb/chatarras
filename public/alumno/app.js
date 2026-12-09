@@ -1,10 +1,11 @@
 // Student screen glue: arrival, session, SSE state, actions, the ready ritual and overlays.
-import { PARTS, BOTS, SLOT_LABELS } from '../game/parts.js?v=__V__';
+import { PARTS, BOTS, botAt, SLOT_LABELS } from '../game/parts.js?v=__V__';
 import { esc, $, ICONS, machine, FALLBACK_KIDS, tokenSVG, setHTML, confetti } from './ui.js?v=__V__';
 import { session, setToken, api, connect } from './net.js?v=__V__';
 import { sfx, say, isMuted, setMuted, unlock } from './sound.js?v=__V__';
 import { createGarage, premiosHTML } from './garage.js?v=__V__';
 import { createFightView } from './fight.js?v=__V__';
+import { createLive } from './live.js?v=__V__';
 import { createBoxView, celebrate } from './box.js?v=__V__';
 
 const screen = $('#screen');
@@ -29,6 +30,7 @@ let premEl = null;
 let conn = null;
 let lastPhase = null;
 let fightView = null;
+let live = null;
 let boxView = null;
 let ritual = null;
 
@@ -127,13 +129,14 @@ function start(s) {
   setToken(s.token);
   if (!fightView) {
     fightView = createFightView(app);
+    live = createLive(app);
     boxView = createBoxView(app);
   }
   conn = connect(s, {
     state: onState,
     fightStart: onFightStart,
-    frame: (m) => fightView.frame(m),
-    fightEnd: (e) => fightView.end(e),
+    frame: (m) => { fightView.frame(m); live.frame(m); },
+    fightEnd: (e) => { fightView.end(e); live.end(e); },
     removed: (d) => {
       session.clear();
       fightView.close && fightView.active() && fightView.close();
@@ -182,6 +185,34 @@ function onState(d) {
     lastPhase = d.phase;
   }
   fightView.onState();
+  live.sync(d);
+  countdownBanner(d);
+}
+
+/** Last 3 minutes before the torneo: a banner with the countdown. */
+let cdEl = null;
+function countdownLeft(d) {
+  if (d.phase === 'torneo' || d.phase === 'premios') return null;
+  const nx = d.schedule && d.schedule.next;
+  if (nx && nx.phase === 'torneo') return nx.at - (Date.now() + app.serverOffset);
+  if (d.phase === 'clase' && d.phaseEndsAt) return d.phaseEndsAt - (Date.now() + app.serverOffset);
+  return null;
+}
+function countdownBanner(d) {
+  const left = countdownLeft(d);
+  if (left == null || left <= 0 || left > 180000) {
+    if (cdEl) { cdEl.remove(); cdEl = null; }
+    return;
+  }
+  const s = Math.ceil(left / 1000);
+  const txt = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+  if (!cdEl) {
+    cdEl = document.createElement('div');
+    cdEl.className = 'cdbanner';
+    document.body.appendChild(cdEl);
+  }
+  const html = `¡El torneo empieza en <b>${txt}</b>! Terminen su máquina`;
+  if (cdEl._h !== html) { cdEl._h = html; cdEl.innerHTML = html; }
 }
 
 function phaseBanner(d) {
@@ -190,12 +221,18 @@ function phaseBanner(d) {
   sfx.unlock();
   const el = document.createElement('div');
   el.className = 'phasebanner';
-  el.innerHTML = `<div><small>Ahora</small><b>${esc(ph ? ph.name : d.phase)}</b></div>`;
+  el.innerHTML = d.phase === 'torneo'
+    ? '<div><small>¡Empieza el torneo!</small><b>Miren su pantalla</b></div>'
+    : `<div><small>Ahora</small><b>${esc(ph ? ph.name : d.phase)}</b></div>`;
+  if (d.phase === 'torneo') say('Empieza el torneo. Miren su pantalla.');
   document.body.appendChild(el);
   setTimeout(() => el.remove(), 2600);
 }
 
 function onFightStart(p) {
+  const meId = app.state && app.state.me && app.state.me.id;
+  // Tournament fights of others go to the spectator grid; only your own fight takes the screen.
+  if (p.kind === 'torneo' && p.a.teamId !== meId && p.b.teamId !== meId) return live.start(p);
   closeRitual();
   document.querySelectorAll('.phasebanner,.cel').forEach((n) => n.remove());
   if (boxView.isOpen()) boxView.close();
@@ -284,8 +321,8 @@ app.fightClosed = async (res, opts = {}) => {
   const r = side && res.rewards ? res.rewards[side] : null;
   if (!r) return;
   if (r.botUnlocked) {
-    const nxt = BOTS[me.botsBeaten] || null;
-    await celebrate({ title: '¡Robot nuevo!', sub: nxt ? `Ahora podés pelear con ${nxt.name}.` : '¡Les ganaron a todos!', icon: ICONS.star, say: '¡Robot nuevo!' });
+    const nxt = botAt(me.botsBeaten, me.id);
+    await celebrate({ title: '¡Robot nuevo!', sub: `Ahora podés pelear con ${nxt.name}.`, icon: ICONS.star, say: '¡Robot nuevo!' });
   }
   for (const s of r.newSlots || []) {
     await celebrate({ title: `¡Se abrió ${SLOT_LABELS[s] || s}!`, sub: 'Ahora pueden poner una pieza nueva.', icon: ICONS.lock, say: `Se abrió un lugar nuevo` });
@@ -308,7 +345,7 @@ function startRitual(action) {
   const el = document.createElement('div');
   el.className = 'rit';
   ritual.el = el;
-  const bot = action.type === 'bot' ? BOTS[action.bot] : null;
+  const bot = action.type === 'bot' ? botAt(action.bot, me.id) : null;
   const title = bot ? `¡Contra ${bot.name}!` : action.revenge ? `¡Revancha contra ${esc(action.name)}!` : `¡Contra ${esc(action.name)}!`;
   const art = bot ? machine(bot.cfg, bot.look, { flip: true }) : '';
   el.innerHTML = `<div class="rit-in card">
@@ -405,6 +442,11 @@ document.addEventListener('click', (e) => {
       sfx.click();
       startRitual({ type: 'bot', bot: Number(d.bot) });
       break;
+    case 'stripTab':
+      sfx.tab();
+      app.U.stripTab = d.tab;
+      garage.update(app.state);
+      break;
     case 'challenge': {
       sfx.click();
       const t2 = (app.state.teams || []).find((x) => x.id === d.target);
@@ -439,6 +481,7 @@ document.addEventListener('keydown', (e) => {
 
 setInterval(() => {
   if (garage && app.state && !$('#garage').classList.contains('hidden')) garage.tick(app.state);
+  if (app.state && app.state.me) countdownBanner(app.state);
 }, 500);
 
 // ---------------------------------------------------------------- boot

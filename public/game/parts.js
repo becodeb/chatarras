@@ -215,3 +215,77 @@ export const BOTS = [
     hint: 'El jefe: ¡grande y duro!',
   },
 ];
+
+// ---------------------------------------------------------------- endless generated bots
+
+function seededRng(str) {
+  let h = 2166136261;
+  for (let i = 0; i < str.length; i++) h = Math.imul(h ^ str.charCodeAt(i), 16777619);
+  let a = h >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+const GEN_BODIES = ['caja', 'huevo', 'tanque', 'torre'];
+const GEN_WHEELS = ['grandes', 'orugas', 'patas', 'chicas'];
+const GEN_TOP = ['sierra', 'guante', 'taladro', 'lanza'];
+const GEN_BOTTOM = ['escudo', 'pala', 'pinchos', 'paragolpes'];
+const GEN_ROOF = ['martillo', 'cohete', 'canon', 'helice'];
+const GEN_BACK = ['cajaExtra', 'turbo', 'cola', 'resorte'];
+const GEN_LOOKS = {
+  pintura: ['naranja', 'verde', 'violeta', 'turquesa', 'rojo'],
+  calcomania: ['llama', 'ojo', 'flor', 'estrella', 'rayo'],
+  antena: ['antena', 'ojitos', 'lazo', 'banderin', 'cuadros', 'pirata'],
+  piloto: ['contento', 'dormilon', 'ciclope', 'enojado', 'robot'],
+};
+
+/**
+ * "Robot sorpresa N" (N >= 1): a random but valid build, seeded by team + N, tougher as N grows.
+ * Difficulty comes from the number of filled slots, a heavier body and extra HP, and earlier SÚPER times.
+ * Returns the same shape as a BOTS entry plus `supers` (seconds of fight time for its scripted SÚPER).
+ */
+export function generateBot(seed, n) {
+  n = Math.max(1, Math.floor(n));
+  const rnd = seededRng(`${seed}#${n}`);
+  const pick = (list) => list[Math.floor(rnd() * list.length)];
+  // Body weight grows with N: from the plain boxes toward the tank.
+  const body = n >= 4 && rnd() < 0.7 ? 'tanque' : pick(GEN_BODIES);
+  const filled = Math.min(5, 2 + Math.floor(n / 2)); // weapon/back slots in use
+  const optional = ['frenteAbajo', 'techo', 'atras'];
+  const order = optional.map((s) => [rnd(), s]).sort((x, y) => x[0] - y[0]).map((x) => x[1]);
+  const open = new Set(order.slice(0, Math.max(1, filled - 1)));
+  const cfg = {
+    cuerpo: body,
+    ruedas: n >= 3 && rnd() < 0.5 ? 'orugas' : pick(GEN_WHEELS),
+    frenteArriba: pick(GEN_TOP),
+    frenteAbajo: open.has('frenteAbajo') ? pick(GEN_BOTTOM) : 'nada',
+    techo: open.has('techo') ? pick(GEN_ROOF) : 'nada',
+    atras: open.has('atras') ? pick(GEN_BACK) : 'nada',
+  };
+  if (n >= 6 && cfg.techo === 'nada') cfg.techo = pick(GEN_ROOF);
+  cfg.hpBonus = Math.min(36, n * 3);
+  const look = {};
+  for (const k of COSMETIC_KEYS) look[k] = pick(GEN_LOOKS[k]);
+  // Scripted SÚPER: earlier and more of them as N grows (two is the maximum).
+  const first = Math.max(5, 14 - n);
+  const supers = n >= 3 ? [first, first + 10] : [first + 4];
+  return {
+    id: `sorpresa${n}`,
+    name: `Robot sorpresa ${n}`,
+    n,
+    cfg,
+    look,
+    supers,
+    hint: n < 3 ? 'Salió de una caja sorpresa' : 'Cada vez más duro',
+  };
+}
+
+/** The bot behind ladder index `i`: the 7 fixed ones, then endless surprises for a given team. */
+export function botAt(i, teamId) {
+  return i < BOTS.length ? BOTS[i] : generateBot(teamId || 'x', i - BOTS.length + 1);
+}

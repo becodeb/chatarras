@@ -294,3 +294,30 @@ h1,h2,h3,p{margin:0}
 .tut .row .icon{width:6.8rem}
 .tut .m{height:18rem}
 .tut .m svg{max-width:28rem}
+
+/* ---------- live fights grid: 1 big, 2x2, 3x3, 4x4, 5x5 */
+.hidden{display:none!important}
+.ligawrap{display:contents}
+.fights.d1{grid-template-columns:1fr;grid-template-rows:1fr}
+.fights.d2{grid-template-columns:repeat(2,1fr);grid-template-rows:repeat(2,1fr)}
+.fights.n2.d2{grid-template-rows:1fr}
+.fights.d3{grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr)}
+.fights.d4{grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(4,1fr);gap:.6rem}
+.fights.d5{grid-template-columns:repeat(5,1fr);grid-template-rows:repeat(5,1fr);gap:.4rem}
+.fights.d4 .ft .vs,.fights.d5 .ft .vs{font-size:1.2rem}
+.fights.d3 .ft .vs{font-size:1.5rem}
+.fights.d1 .ft .vs{font-size:3.6rem}
+.v-torneo .tstage .fights{flex:1}
+.ft .crowd{display:flex;justify-content:space-between;font:1.3rem var(--fd);color:var(--ink2);flex:none}
+.ft .crowd .ca{color:var(--red)}
+.ft .crowd .cb{color:var(--blue)}
+.v-torneo .bracket .rd h4{font-size:calc(1.6rem*var(--bs,1))}
+.v-torneo .bracket .bm{font-size:calc(1.3rem*var(--bs,1))}
+.v-torneo .bracket .rm{gap:calc(.4rem*var(--bs,1))}
+.v-torneo .bracket{width:calc(31rem*max(var(--bs,1),.8))}
+.v-torneo .tstage{position:relative}
+.countdown-big{position:absolute;inset:0;z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(251,248,238,.95);text-align:center}
+.countdown-big .w1{font:6rem/1 var(--fd);color:var(--red)}
+.countdown-big .w2{font:22rem/1 var(--fd);font-variant-numeric:tabular-nums;margin:.5rem 0}
+.countdown-big .w3{font:3rem var(--fd)}
+.countdown-big.slim{inset:auto 0 0 0;flex-direction:row;gap:2rem;padding:.6rem;border-top:.2rem solid var(--ink);display:none}

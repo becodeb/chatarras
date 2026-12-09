@@ -183,7 +183,7 @@ export function createFightView(app) {
     if (!F || !F.spec || F.over) return;
     sfx.cheer();
     F.arena.cheer(side);
-    api('cheer', { side });
+    api('cheer', { side, fightId: F.p.fightId });
   }
 
   function end(e) {

@@ -7,7 +7,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import {
   SLOTS, SLOT_UNLOCK_WINS, STARTER_UNLOCKED, BOTS, PARTS, BOX_ORDER, COSMETIC_SLOTS, COSMETIC_KEYS,
-  defaultConfig, defaultLook, isValidConfig, isValidLook,
+  defaultConfig, defaultLook, isValidConfig, isValidLook, botAt,
 } from './public/game/parts.js';
 import { createFight, step, summarize, hint as simHint, stats as buildStats, MAX_SUPERS } from './public/game/sim.js';
 
@@ -395,7 +395,7 @@ function stateFor(c) {
       ...roomBase(),
       teams: [...room.teams.values()].map(projectorCard),
       feed: room.feed,
-      fights: [...fights.values()].map(fightSummary),
+      fights: [...fights.values()].filter((f) => f.kind !== 'bot').map(fightSummary),
     };
   }
   const me = room.teams.get(c.teamId);
@@ -483,7 +483,7 @@ function handleEvents(req, res, url) {
   // Rejoin a fight that is already running.
   for (const f of fights.values()) {
     if (f.phase !== 'countdown' && f.phase !== 'live') continue;
-    if (c.role === 'proyector' || f.kind === 'torneo' || f.teamIds.includes(c.teamId)) {
+    if (audience(f)(c)) {
       write(c, wire('fightStart', startPayload(f, c.teamId, true)));
     }
   }
@@ -511,11 +511,16 @@ function sideInfo(spec) {
       superNeed: t.cfg.atras === 'bateria' ? SUPER_NEED_BATTERY : SUPER_NEED,
     };
   }
-  const b = BOTS[spec.bot];
+  const b = botAt(spec.bot, spec.seed);
   return {
     teamId: null, bot: spec.bot, name: b.name, names: [b.name], kids: [],
     cfg: { ...b.cfg }, look: { ...b.look }, big: !!b.big, superNeed: 0,
   };
+}
+
+/** Scripted SÚPER times of a bot: fixed table for the 7 ladder bots, generated for the surprise ones. */
+function botScript(spec) {
+  return spec.bot < BOTS.length ? [...BOT_SUPERS[spec.bot]] : [...botAt(spec.bot, spec.seed).supers];
 }
 
 function startPayload(f, forTeamId, resume = false) {
@@ -536,7 +541,9 @@ function startPayload(f, forTeamId, resume = false) {
   return p;
 }
 
-const audience = (f) => (c) => c.role === 'proyector' || f.kind === 'torneo' || f.teamIds.includes(c.teamId);
+// Who sees a fight: its own teams; the projector (except bot fights, which only reach the feed);
+// and, in the tournament, every other team too (they watch the grid of live fights).
+const audience = (f) => (c) => f.teamIds.includes(c.teamId) || (c.role === 'proyector' ? f.kind !== 'bot' : f.kind === 'torneo');
 
 function startFight({ kind, a, b, challenge = null, isRevenge = false, match = null }) {
   const id = room.nextFightId++;
@@ -548,8 +555,8 @@ function startFight({ kind, a, b, challenge = null, isRevenge = false, match = n
     S: createFight(sides.a.cfg, sides.b.cfg, { seed: 1 + rand(1e9) }),
     want: { a: false, b: false },
     scripts: {
-      a: a.bot != null ? [...BOT_SUPERS[a.bot]] : [],
-      b: b.bot != null ? [...BOT_SUPERS[b.bot]] : [],
+      a: a.bot != null ? botScript(a) : [],
+      b: b.bot != null ? botScript(b) : [],
     },
     cheers: { a: 0, b: 0 },
     liveAt: now() + T.countdown,
@@ -624,7 +631,15 @@ function tick(f) {
     bars: { a: barsOf(f, 'a'), b: barsOf(f, 'b') },
   };
   if (f.kind === 'torneo') msg.crowd = { ...f.cheers };
-  emit(audience(f), 'frame', msg);
+  // Own fight: every tick (10 Hz). Spectators and the projector: every 2nd tick when several fights run.
+  const chunk = wire('frame', msg);
+  const shown = [...fights.values()].filter((x) => x.kind !== 'bot' && x.phase === 'live').length;
+  const seen = audience(f);
+  for (const c of clients) {
+    if (!seen(c)) continue;
+    const mine = f.teamIds.includes(c.teamId);
+    if (mine || S.tick % 2 === 0 || S.over || (c.role === 'proyector' && shown <= 1)) write(c, chunk);
+  }
   if (S.over) finishFight(f);
 }
 
@@ -683,7 +698,7 @@ function finishFight(f) {
     if (f.kind === 'bot') {
       if (won) {
         t.stats.botWins += 1;
-        if (f.sides.b.bot === t.botsBeaten && t.botsBeaten < BOTS.length) {
+        if (f.sides.b.bot === t.botsBeaten) {
           // First win against this bot: a full box and the next bot.
           r.box += 1;
           addBox(t, 1);
@@ -736,7 +751,7 @@ function finishFight(f) {
   else addFeed(`${W.name} ${verb} ${L.name}`, f.kind, f.teamIds);
   if (f.kind === 'bot') {
     for (const side of ['a', 'b']) {
-      if (rewards[side]?.botUnlocked) addFeed(`${f.sides[side].name} ${(f.sides[side].kids || []).length > 1 ? 'ya pueden pelear' : 'ya puede pelear'} contra ${BOTS[f.sides[side === 'a' ? 'b' : 'a'].bot + 1]?.name || 'el final'}`, 'unlock', f.teamIds);
+      if (rewards[side]?.botUnlocked) addFeed(`${f.sides[side].name} ${(f.sides[side].kids || []).length > 1 ? 'ya pueden pelear' : 'ya puede pelear'} contra ${botAt(f.sides[side === 'a' ? 'b' : 'a'].bot + 1, f.sides[side].teamId).name}`, 'unlock', f.teamIds);
       for (const s of rewards[side]?.newSlots || []) addFeed(`${f.sides[side].name} ${(f.sides[side].kids || []).length > 1 ? 'abrieron' : 'abrió'} el lugar ${s === 'techo' ? 'de arriba' : 'de atrás'}`, 'unlock', f.teamIds);
     }
   }
@@ -777,7 +792,7 @@ function startTournament() {
     round: 0,
     rounds: [],
     pitEndsAt: now() + T.pitFirst,
-    current: null,
+    current: [],
     champion: null,
     finalist: null,
     semifinalists: [],
@@ -815,13 +830,16 @@ function buildBracket(t) {
   t.round = 0;
 }
 
+/** Starts every match of the round at once. Matches whose teams are still busy are retried shortly. */
 function playNext() {
   const t = room.tournament;
   if (!t || t.state === 'done') return;
   const matches = t.rounds[t.round];
+  let waiting = false;
   for (let idx = 0; idx < matches.length; idx++) {
     const m = matches[idx];
     if (m.winner) continue;
+    if (m.fightId != null && fights.has(m.fightId)) continue;
     const A = room.teams.get(m.a);
     const B = room.teams.get(m.b);
     if (!A || !B) {
@@ -830,28 +848,27 @@ function playNext() {
       continue;
     }
     if (isBusy(A) || isBusy(B)) {
-      t.state = 'gap';
-      touch();
-      return tAfter(300, playNext);
+      waiting = true;
+      continue;
     }
-    t.state = 'fighting';
     const f = startFight({ kind: 'torneo', a: { team: A }, b: { team: B }, match: { tid: t.id, round: t.round, idx } });
     m.fightId = f.id;
-    t.current = { round: t.round, idx, fightId: f.id };
-    touch();
-    return;
+    t.current.push({ round: t.round, idx, fightId: f.id });
   }
-  roundDone();
+  t.state = t.current.length ? 'fighting' : 'gap';
+  if (waiting) tAfter(300, playNext);
+  else if (matches.every((m) => m.winner)) tAfter(T.matchGap, roundDone);
+  touch();
 }
 
 function onMatchEnd(f, winnerSide) {
   const t = room.tournament;
   const m = t.rounds[f.match.round][f.match.idx];
   m.winner = f.sides[winnerSide].teamId;
-  t.current = null;
-  t.state = 'gap';
+  t.current = t.current.filter((c) => c.fightId !== f.id);
   addFeed(`${t.labels[m.winner] || f.sides[winnerSide].name} pasa a la siguiente ronda`, 'torneo', [m.winner]);
-  tAfter(T.matchGap, playNext);
+  if (!t.current.length) t.state = 'gap';
+  if (t.rounds[t.round].every((x) => x.winner)) tAfter(T.matchGap, roundDone);
 }
 
 function roundDone() {
@@ -878,7 +895,7 @@ function roundDone() {
   t.rounds.push(next);
   t.round += 1;
   t.state = 'pit';
-  t.current = null;
+  t.current = [];
   t.pitEndsAt = now() + T.pitBetween;
   const alive = new Set(next.flatMap((m) => [m.a, m.b]));
   for (const id of alive) if (room.teams.has(id)) addBox(room.teams.get(id), 1);
@@ -889,7 +906,7 @@ function roundDone() {
 
 function finishTournament(t, champion, finalist, semis) {
   t.state = 'done';
-  t.current = null;
+  t.current = [];
   t.champion = champion;
   t.finalist = finalist;
   t.semifinalists = semis.filter(Boolean);
@@ -1071,16 +1088,16 @@ const actions = {
   fightBot(body) {
     const t = teamFrom(body);
     if (room.phase !== 'liga' && room.phase !== 'clase') fail(409, 'wrong_phase', 'Todavía no se puede pelear con los robots.');
-    if (!Number.isInteger(body.bot) || body.bot < 0 || body.bot >= BOTS.length) fail(400, 'bad_bot', 'Ese robot no existe.');
+    if (!Number.isInteger(body.bot) || body.bot < 0 || body.bot > 5000) fail(400, 'bad_bot', 'Ese robot no existe.');
     if (body.bot > t.botsBeaten) fail(403, 'bot_locked', 'Primero ganale al robot de antes.');
     if (isBusy(t)) fail(409, 'busy_self', 'Tu máquina ya está peleando.');
-    const f = startFight({ kind: 'bot', a: { team: t }, b: { bot: body.bot } });
+    const f = startFight({ kind: 'bot', a: { team: t }, b: { bot: body.bot, seed: t.id } });
     return { fightId: f.id };
   },
 
   challenge(body) {
     const t = teamFrom(body);
-    if (room.phase !== 'clase') fail(409, 'wrong_phase', 'Todavía no se puede desafiar.');
+    if (room.phase !== 'clase' && room.phase !== 'liga') fail(409, 'wrong_phase', 'Todavía no se puede desafiar.');
     const o = room.teams.get(str(body.target));
     if (!o) fail(404, 'no_team', 'Ese equipo no está.');
     if (o.id === t.id) fail(400, 'self', 'No podés desafiarte a vos.');
@@ -1149,7 +1166,8 @@ const actions = {
     const t = teamFrom(body);
     const side = body.side;
     if (side !== 'a' && side !== 'b') fail(400, 'bad_side', 'Elegí un lado.');
-    const f = [...fights.values()].find((x) => x.kind === 'torneo');
+    const live = [...fights.values()].filter((x) => x.kind === 'torneo');
+    const f = body.fightId != null ? live.find((x) => x.id === body.fightId) : live.length === 1 ? live[0] : null;
     if (!f) fail(409, 'no_fight', 'No hay pelea del torneo.');
     if (f.teamIds.includes(t.id)) fail(409, 'in_fight', 'Vos estás peleando.');
     const at = now();
@@ -1377,7 +1395,8 @@ function load() {
         tAfter(tn.pitEndsAt - now(), pitDone);
       } else {
         tn.state = 'gap';
-        tn.current = null;
+        tn.current = [];
+        for (const m of tn.rounds[tn.round] || []) m.fightId = null;
         tAfter(500, playNext);
       }
     } else if (tn && room.phase !== 'torneo' && room.phase !== 'premios') {

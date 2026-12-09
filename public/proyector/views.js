@@ -52,9 +52,101 @@ export function llegada(S) {
   };
 }
 
+// ================================================================ Live fight tiles (shared)
+
+/** Grid of live fights: 1 big, 2-4 as 2x2, 5-9 as 3x3, more as 4x4 (CSS classes n1..n25). */
+function makeTiles(grid, { kinds, emptyHTML, big = false, keepMs = 4500 }) {
+  const tiles = new Map(); // fightId -> {el, arena, crowd}
+  const timers = new Set();
+
+  function relayout() {
+    const n = tiles.size;
+    const dim = n <= 1 ? 1 : n <= 4 ? 2 : n <= 9 ? 3 : n <= 16 ? 4 : 5;
+    grid.className = `fights n${n} d${dim}`;
+    const e = grid.querySelector(':scope > .empty');
+    if (!n && !e && emptyHTML) grid.appendChild(h(emptyHTML));
+    if (n && e) e.remove();
+  }
+
+  function add(f) {
+    if (tiles.has(f.fightId) || !kinds.includes(f.kind)) return null;
+    const solo = big && tiles.size === 0;
+    const t = h(`<div class="card ft pop"><div class="vs">${esc(f.a.name)}<em>contra</em>${esc(f.b.name)}</div><div class="ar"></div>${f.kind === 'torneo' ? '<div class="crowd"><span class="ca">¡Vamos!</span><span class="cb">¡Vamos!</span></div>' : ''}</div>`);
+    grid.appendChild(t);
+    const arena = makeArena(t.querySelector('.ar'), f, { big: solo, onEvent: (ev) => { if (ev.type === 'hit' && Math.random() < (solo ? 1 : 0.12)) sfx.hit(); } });
+    const tile = { el: t, arena, crowd: { a: 0, b: 0 } };
+    tiles.set(f.fightId, tile);
+    relayout();
+    return tile;
+  }
+
+  function showCrowd(tile) {
+    const ca = tile.el.querySelector('.ca');
+    if (!ca) return;
+    ca.textContent = tile.crowd.a ? `${tile.crowd.a} ¡Vamos!` : '¡Vamos!';
+    tile.el.querySelector('.cb').textContent = tile.crowd.b ? `${tile.crowd.b} ¡Vamos!` : '¡Vamos!';
+  }
+
+  return {
+    count: () => tiles.size,
+    adopt(list) { for (const f of list) add(f); relayout(); },
+    fight(type, f, msg) {
+      if (!kinds.includes(f.kind)) return;
+      if (type === 'start') { add(f); sfx.whoosh(); }
+      const tile = tiles.get(f.fightId);
+      if (!tile) return;
+      if (type === 'frame') {
+        tile.arena.frame(msg);
+        if (msg.crowd) { tile.crowd = { a: Math.max(tile.crowd.a, msg.crowd.a || 0), b: Math.max(tile.crowd.b, msg.crowd.b || 0) }; showCrowd(tile); }
+      }
+      if (type === 'end') {
+        tile.arena.end(msg);
+        tile.el.classList.add('done');
+        sfx.win();
+        const tm = setTimeout(() => { tile.arena.destroy(); tile.el.remove(); tiles.delete(f.fightId); timers.delete(tm); relayout(); }, keepMs);
+        timers.add(tm);
+      }
+    },
+    cheer(msg) {
+      const tile = tiles.get(msg.fightId);
+      if (!tile) return;
+      const s = msg.side === 'b' ? 'b' : 'a';
+      tile.crowd[s] += 1;
+      showCrowd(tile);
+      tile.arena.cheer(s);
+      sfx.cheer(s === 'b' ? 1 : 0);
+    },
+    destroy() { timers.forEach(clearTimeout); tiles.forEach((t) => t.arena.destroy()); tiles.clear(); },
+  };
+}
+
 // ================================================================ Liga
 
-export function liga(S) {
+/** Liga: the machine gallery, replaced by the live classmate fights (clase layout) while any are running. */
+export function liga(S, ctx) {
+  const gallery = ligaGallery(S);
+  const live = clase(S, ctx);
+  live.el.classList.add('hidden');
+  const el = h('<div class="ligawrap"></div>');
+  el.append(gallery.el, live.el);
+  let shown = false;
+  const swap = () => {
+    const on = live.count() > 0;
+    if (on === shown) return;
+    shown = on;
+    live.el.classList.toggle('hidden', !on);
+    gallery.el.classList.toggle('hidden', on);
+  };
+  return {
+    el,
+    update(S) { gallery.update(S); live.update(S); swap(); },
+    fight(type, f, msg) { live.fight(type, f, msg); swap(); if (type === 'end') setTimeout(swap, 4700); },
+    cheer() {},
+    destroy() { gallery.destroy(); live.destroy(); },
+  };
+}
+
+function ligaGallery(S) {
   const el = h(`<section class="view v-liga"><div class="grid"></div><div class="side"></div></section>`);
   const grid = el.querySelector('.grid');
   const feed = feedBlock('Lo que pasa');
@@ -94,29 +186,8 @@ export function clase(S, ctx) {
   const ol = el.querySelector('ol');
   const feed = feedBlock('Lo que pasa');
   el.querySelector('.side').appendChild(feed.el);
-  const tiles = new Map(); // fightId -> {el, arena}
-  const timers = new Set();
-
-  function relayout() {
-    const n = Math.min(tiles.size, 9);
-    grid.className = 'fights n' + n;
-    let e = grid.querySelector(':scope > .empty');
-    if (!tiles.size && !e) grid.appendChild(h('<div class="empty">Esperando la próxima pelea<small>Los equipos se desafían desde su compu</small></div>'));
-    if (tiles.size && e) e.remove();
-  }
-
-  function addTile(f) {
-    if (tiles.has(f.fightId) || f.kind === 'bot') return;
-    const t = h(`<div class="card ft pop"><div class="vs">${esc(f.a.name)}<em>contra</em>${esc(f.b.name)}</div><div class="ar"></div></div>`);
-    grid.appendChild(t);
-    const holder = t.querySelector('.ar');
-    const arena = makeArena(holder, f, { onEvent: (ev) => { if (ev.type === 'hit' && Math.random() < 0.15) sfx.hit(); } });
-    tiles.set(f.fightId, { el: t, arena });
-    relayout();
-  }
-
-  for (const f of ctx.activeFights()) addTile(f);
-  relayout();
+  const tiles = makeTiles(grid, { kinds: ['clase'], emptyHTML: '<div class="empty">Esperando la próxima pelea<small>Los equipos se desafían desde su compu</small></div>' });
+  tiles.adopt(ctx.activeFights());
 
   return {
     el,
@@ -129,22 +200,10 @@ export function clase(S, ctx) {
       });
       feed.update(S.feed, { onNew: () => sfx.blip() });
     },
-    fight(type, f, msg) {
-      if (f.kind === 'bot') return;
-      if (type === 'start') { addTile(f); sfx.whoosh(); }
-      const tile = tiles.get(f.fightId);
-      if (!tile) return;
-      if (type === 'frame') tile.arena.frame(msg);
-      if (type === 'end') {
-        tile.arena.end(msg);
-        tile.el.classList.add('done');
-        sfx.win();
-        const tm = setTimeout(() => { tile.arena.destroy(); tile.el.remove(); tiles.delete(f.fightId); timers.delete(tm); relayout(); }, 4500);
-        timers.add(tm);
-      }
-    },
+    fight(type, f, msg) { tiles.fight(type, f, msg); },
+    count: () => tiles.count(),
     cheer() {},
-    destroy() { timers.forEach(clearTimeout); tiles.forEach((t) => t.arena.destroy()); },
+    destroy() { tiles.destroy(); },
   };
 }
 
@@ -157,61 +216,28 @@ function roundName(count) {
 export function torneo(S, ctx) {
   const el = h(`<section class="view v-torneo">
     <div class="bracket"></div>
-    <div class="tstage">
-      <div class="tnames">
-        <div class="tside a"><span class="big"></span><div class="meter"><i></i></div><div class="cheers"></div></div>
-        <div class="tvs">contra</div>
-        <div class="tside b"><span class="big"></span><div class="meter"><i></i></div><div class="cheers"></div></div>
-      </div>
-      <div class="tarena"><div class="arw"></div></div>
-      <div class="fx"></div>
-    </div></section>`);
+    <div class="tstage"><div class="fights n0"></div></div></section>`);
   const bracket = el.querySelector('.bracket');
   const stage = el.querySelector('.tstage');
-  const holder = el.querySelector('.arw');
-  const fx = el.querySelector('.fx');
-  const sideEl = { a: el.querySelector('.tside.a'), b: el.querySelector('.tside.b') };
-  let arena = null;
-  let curFight = null;
+  const tiles = makeTiles(el.querySelector('.fights'), { kinds: ['torneo'], big: true, keepMs: 3500 });
+  tiles.adopt(ctx.activeFights());
   let overlay = null;
   let overlayKey = '';
-  let crowd = { a: 0, b: 0 };
   let champDone = false;
   let lastTick = -1;
-
-  function showCrowd() {
-    const mx = Math.max(12, crowd.a, crowd.b) * 1.1;
-    for (const s of ['a', 'b']) {
-      sideEl[s].querySelector('.meter i').style.width = Math.min(100, (100 * crowd[s]) / mx) + '%';
-      sideEl[s].querySelector('.cheers').textContent = crowd[s] ? `${crowd[s]} ¡Vamos!` : '¡Vamos!';
-    }
-  }
-
-  function setNames(f) {
-    for (const s of ['a', 'b']) setHTML(sideEl[s].querySelector('.big'), f ? f[s].names.join('|') : 'none', f ? nm(f[s]) : '');
-    el.querySelector('.tvs').style.visibility = f ? 'visible' : 'hidden';
-  }
-
-  function openFight(f) {
-    if (curFight && curFight.fightId === f.fightId) return;
-    arena?.destroy();
-    holder.innerHTML = '';
-    curFight = f;
-    crowd = { a: 0, b: 0 };
-    arena = makeArena(holder, f, { big: true, onEvent: arenaSound });
-    setNames(f);
-    showCrowd();
-  }
 
   function drawBracket(tn) {
     const labels = tn.labels || {};
     const nameOf = (id) => labels[id] || (S.teamById.get(id) || {}).name || '';
     const rounds = tn.rounds || [];
-    const sig = JSON.stringify([rounds, tn.current, labels]);
+    const live = new Set((tn.current || []).map((c) => `${c.round}:${c.idx}`));
+    const sig = JSON.stringify([rounds, [...live], labels]);
     if (bracket._sig === sig) return;
     bracket._sig = sig;
+    const first = rounds[0] ? rounds[0].length : 1;
+    bracket.style.setProperty('--bs', first > 8 ? '.62' : first > 4 ? '.8' : '1');
     bracket.innerHTML = rounds.map((r, ri) => `<div class="rd"><h4>${roundName(r.length)}</h4><div class="rm">${r.map((m, mi) => {
-      const cur = tn.current && tn.current.round === ri && tn.current.idx === mi;
+      const cur = live.has(`${ri}:${mi}`);
       const line = (id) => {
         if (!id) return `<div class="bye">${m.bye ? 'pasa directo' : '?'}</div>`;
         const cls = m.winner ? (m.winner === id ? 'w' : 'l') : '';
@@ -234,13 +260,9 @@ export function torneo(S, ctx) {
     el,
     update(S) {
       const tn = S.tour;
-      if (!tn) { setNames(null); setOverlay('none', '<div class="wait">Preparando el torneo…</div>'); bracket.innerHTML = ''; return; }
+      if (!tn) { setOverlay('none', '<div class="wait">Preparando el torneo…</div>'); bracket.innerHTML = ''; return; }
       drawBracket(tn);
-      // Adopt the current fight (if its fightStart arrived before this view existed).
-      if (tn.current) {
-        const f = ctx.activeFights().find((x) => x.fightId === tn.current.fightId);
-        if (f) openFight(f);
-      }
+      tiles.adopt(ctx.activeFights().filter((f) => (tn.current || []).some((c) => c.fightId === f.fightId)));
       const leftMs = (tn.pitEndsAt || 0) - ctx.now();
       if (tn.state === 'done') {
         const champ = tn.champion;
@@ -256,42 +278,16 @@ export function torneo(S, ctx) {
           o.querySelector('.w3').textContent = secs;
           if (secs !== lastTick) { lastTick = secs; if (secs > 0 && secs <= 5) sfx.tick(); if (secs === 0) sfx.go(); }
         }
-      } else if (!curFight && tn.state !== 'fighting') {
-        setOverlay('gap', '<div class="wait">Siguiente pelea…</div>');
+      } else if (!tiles.count() && tn.state !== 'fighting') {
+        setOverlay('gap', '<div class="wait">Siguiente ronda…</div>');
       } else {
         setOverlay('', '');
       }
       if (tn.state !== 'pit') lastTick = -1;
     },
-    fight(type, f, msg) {
-      if (f.kind !== 'torneo') return;
-      if (type === 'start') { openFight(f); sfx.whoosh(); }
-      if (!curFight || curFight.fightId !== f.fightId) return;
-      if (type === 'frame') {
-        arena.frame(msg);
-        if (msg.crowd) { crowd = { a: Math.max(crowd.a, msg.crowd.a || 0), b: Math.max(crowd.b, msg.crowd.b || 0) }; showCrowd(); }
-      }
-      if (type === 'end') { arena.end(msg); sfx.win(); }
-    },
-    cheer(msg) {
-      if (!curFight || msg.fightId !== curFight.fightId) return;
-      const s = msg.side === 'b' ? 'b' : 'a';
-      crowd[s] += 1;
-      showCrowd();
-      sfx.cheer(s === 'b' ? 1 : 0);
-      if (reduced() || fx.childElementCount > 60) return;
-      const d = document.createElement('div');
-      d.className = 'fly';
-      d.innerHTML = Math.random() < 0.55 ? heart(s === 'a' ? '#E5484D' : '#3E7BFA') : star(s === 'a' ? '#FFD23F' : '#7FD1FF');
-      d.style.left = (s === 'a' ? 3 + Math.random() * 6 : 91 - Math.random() * 6) + '%';
-      d.style.top = 50 + Math.random() * 38 + '%';
-      d.style.setProperty('--dx', (s === 'a' ? 1 : -1) * (6 + Math.random() * 22) + 'rem');
-      d.style.setProperty('--dy', -(14 + Math.random() * 18) + 'rem');
-      d.style.setProperty('--rot', (Math.random() * 60 - 30) + 'deg');
-      d.addEventListener('animationend', () => d.remove());
-      fx.appendChild(d);
-    },
-    destroy() { arena?.destroy(); },
+    fight(type, f, msg) { tiles.fight(type, f, msg); },
+    cheer(msg) { tiles.cheer(msg); },
+    destroy() { tiles.destroy(); },
   };
 }
 

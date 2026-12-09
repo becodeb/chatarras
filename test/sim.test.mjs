@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { PARTS, SLOTS, COSMETIC_SLOTS, STARTER_UNLOCKED, BOTS, defaultConfig, slotOptions, isValidConfig } from '../public/game/parts.js?v=__V__';
+import { PARTS, SLOTS, COSMETIC_SLOTS, STARTER_UNLOCKED, BOTS, defaultConfig, slotOptions, isValidConfig, generateBot } from '../public/game/parts.js?v=__V__';
 import { createFight, step, result, stats, hint, simulate, summarize, MAX_T, STAT_MAX } from '../public/game/sim.js?v=__V__';
 
 // ---------------------------------------------------------------- helpers
@@ -360,4 +360,45 @@ test('every bot has several different winning counters (not a single trick)', ()
     }
     assert.ok(wins.size >= 5, `${bot.name}: ${wins.size} winning builds`);
   }
+});
+
+// ---------------------------------------------------------------- endless generated bots
+test('generated bots are valid, deterministic per team and tougher as N grows', async () => {
+  const { generateBot, botAt } = await import('../public/game/parts.js?v=__V__');
+  const power = (b) => {
+    const s = stats(b.cfg);
+    return s.vida + s.ataque * 6 + b.supers.length * 4 - b.supers[0];
+  };
+  const avg = (n) => {
+    let sum = 0;
+    for (let k = 0; k < 40; k++) sum += power(generateBot(`team${k}`, n));
+    return sum / 40;
+  };
+  for (let k = 0; k < 40; k++) {
+    for (const n of [1, 2, 5, 9, 25]) {
+      const b = generateBot(`team${k}`, n);
+      assert.ok(isValidConfig(b.cfg), `valid cfg ${k}/${n}`);
+      assert.equal(b.name, `Robot sorpresa ${n}`);
+      assert.ok(b.supers.length >= 1 && b.supers.length <= 2 && b.supers.every((t) => t > 0));
+      for (const key of Object.keys(COSMETIC_SLOTS)) assert.ok(COSMETIC_SLOTS[key].options.some((o) => o.id === b.look[key]), key);
+    }
+  }
+  assert.deepEqual(generateBot('x', 3), generateBot('x', 3));
+  assert.notDeepEqual(generateBot('x', 3).cfg, generateBot('y', 3).cfg);
+  assert.ok(avg(4) > avg(1) && avg(10) > avg(4) && avg(20) > avg(10), `${avg(1)} ${avg(4)} ${avg(10)} ${avg(20)}`);
+  assert.equal(botAt(2, 't1'), BOTS[2]);
+  assert.equal(botAt(7, 't1').name, 'Robot sorpresa 1');
+});
+
+test('the first surprise bots can be beaten by a build that beat the boss', () => {
+  for (let k = 0; k < 20; k++) {
+    for (const n of [1, 2]) {
+      const bot = generateBot(`team${k}`, n);
+      const r = simulate(BOTS[6].cfg, bot.cfg, { supers: (s) => ({ superA: s.tick === 120 || s.tick === 220 }) });
+      assert.ok(r.seconds < MAX_T, `no stalemate ${k}/${n}`);
+    }
+  }
+  let wins = 0;
+  for (let k = 0; k < 20; k++) wins += simulate(BOTS[6].cfg, generateBot(`team${k}`, 1).cfg, { supers: (s) => ({ superA: s.tick === 120 || s.tick === 220 }) }).result.winner === 'a' ? 1 : 0;
+  assert.ok(wins >= 14, `boss-level build wins ${wins}/20 against Robot sorpresa 1`);
 });

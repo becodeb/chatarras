@@ -117,6 +117,24 @@ function tickClock() {
   if (txt !== lastClock) { lastClock = txt; clockT.textContent = txt; }
   if (view && S.tour && viewPhase === 'torneo') view.update(S); // keeps the pit countdown fresh
 }
+// Last 3 minutes before the torneo: a big countdown over the stage.
+let cdEl = null;
+function torneoLeftMs() {
+  if (S.phase === 'torneo' || S.phase === 'premios') return null;
+  const nx = S.schedule && S.schedule.next;
+  if (nx && nx.phase === 'torneo') return nx.at - now();
+  if (S.phase === 'clase' && S.phaseEndsAt) return S.phaseEndsAt - now();
+  return null;
+}
+function tickCountdown() {
+  const left = S.ready ? torneoLeftMs() : null;
+  if (left == null || left <= 0 || left > 180000) { cdEl?.remove(); cdEl = null; return; }
+  if (!cdEl) { cdEl = h('<div class="countdown-big"><div class="w1">¡El torneo empieza en…!</div><div class="w2"></div><div class="w3">Terminen su máquina</div></div>'); stageEl.appendChild(cdEl); }
+  const txt = fmtClock(left);
+  const t = cdEl.querySelector('.w2');
+  if (t.textContent !== txt) { t.textContent = txt; if (left <= 10000) sfx.tick(); }
+}
+setInterval(tickCountdown, 250);
 setInterval(tickClock, 250);
 
 // ---------------------------------------------------------------- events
