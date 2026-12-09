@@ -22,9 +22,10 @@ const PUBLIC = path.resolve(path.dirname(new URL(import.meta.url).pathname), 'pu
 const T = {
   countdown: FAST ? 60 : 3000,
   tick: Number(process.env.TICK_MS) || (FAST ? 5 : 100),
-  pitFirst: FAST ? 300 : 60000,
-  pitBetween: FAST ? 200 : 40000,
-  matchGap: FAST ? 40 : 3000,
+  pitFirst: FAST ? 300 : 45000,
+  pitBetween: FAST ? 200 : 20000,
+  matchGap: FAST ? 40 : 2000,
+  schedTick: FAST ? 20 : 1000,
   toPremios: FAST ? 200 : 8000,
   protect: FAST ? 400 : 15000,
   revenge: FAST ? 4000 : 20000,
@@ -44,6 +45,42 @@ const PHASES = [
 ];
 const PHASE_IDS = PHASES.map((p) => p.id);
 
+// ------------------------------------------------------------------ class schedule
+// Wall-clock plan in America/Argentina/Buenos_Aires (fixed UTC-3, no DST). Offsets are from CLASS_START.
+// CLASS_SCALE (tests only) shrinks the offsets; NOW_OFFSET_MS shifts the clock.
+const BA_OFFSET_MS = -3 * 3600 * 1000;
+const CLASS_SCALE = Number(process.env.CLASS_SCALE) || 1;
+const NOW_OFFSET_MS = Number(process.env.NOW_OFFSET_MS) || 0;
+const CLASS_START = /^\d{1,2}:\d{2}(:\d{2})?$/.test(process.env.CLASS_START || '') ? process.env.CLASS_START : '13:30';
+const MIN = 60000;
+const PLAN = [
+  { key: 'reset', at: -10 * MIN },
+  { key: 'llegada', at: 0 },
+  { key: 'liga', at: 12 * MIN },
+  { key: 'clase', at: 27 * MIN },
+  { key: 'torneo', at: 35 * MIN },
+];
+
+/** Start of the class today (epoch ms, BA day of the given instant) and the BA day label. */
+function classDay(t) {
+  const ba = new Date(t + BA_OFFSET_MS);
+  const day = ba.toISOString().slice(0, 10);
+  const [h, m, sec] = CLASS_START.split(':').map(Number);
+  const start = Date.parse(`${day}T00:00:00Z`) - BA_OFFSET_MS + ((h * 60 + m) * 60 + (sec || 0)) * 1000;
+  return { day, start };
+}
+
+/** Today's boundaries, in order, each with a stable id for the applied set. */
+function boundaries(t) {
+  const { day, start } = classDay(t);
+  return PLAN.map((b) => ({ ...b, id: `${day}:${b.key}`, time: start + b.at * CLASS_SCALE }));
+}
+
+function fmtHM(t) {
+  const d = new Date(t + BA_OFFSET_MS);
+  return `${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')}`;
+}
+
 const KID_STYLES = [
   { color: 'rojo', hex: '#E5484D', shape: 'circulo', key: 'A' },
   { color: 'azul', hex: '#3E7BFA', shape: 'triangulo', key: 'L' },
@@ -60,7 +97,7 @@ const BOT_SUPERS = [[], [], [], [12], [10], [8, 20], [6, 16]];
 
 // ------------------------------------------------------------------ state
 
-const now = () => Date.now();
+const now = () => Date.now() + NOW_OFFSET_MS;
 const room = {
   phase: 'llegada',
   phaseStartedAt: now(),
@@ -74,7 +111,11 @@ const room = {
   tournament: null,
   awards: null,
   podium: null,
+  auto: process.env.CLASS_AUTO !== '0',
+  applied: [], // boundary ids already handled (persisted, so a restart never re-fires them)
+  lastResetAt: 0,
 };
+const processStartedAt = Date.now() + NOW_OFFSET_MS;
 const fights = new Map();
 const clients = new Set();
 let tTimer = null;
@@ -334,6 +375,7 @@ function roomBase() {
     phase: room.phase,
     phaseStartedAt: room.phaseStartedAt,
     phaseEndsAt: room.phaseEndsAt,
+    schedule: scheduleInfo(),
     phases: PHASES,
     tournament: publicTournament(),
     awards: room.phase === 'premios' ? room.awards : null,
@@ -951,7 +993,7 @@ function setPhase(name) {
   const old = room.phase;
   room.phase = name;
   room.phaseStartedAt = now();
-  room.phaseEndsAt = now() + PHASES[PHASE_IDS.indexOf(name)].seconds * 1000;
+  room.phaseEndsAt = endsAtFor(name);
   clearTimeout(premiosTimer);
   if (old === 'torneo' && room.tournament && room.tournament.state !== 'done') {
     clearTimeout(tTimer);
@@ -1157,6 +1199,12 @@ const actions = {
       case 'reset':
         resetRoom();
         break;
+      case 'autoOn':
+      case 'autoOff':
+        room.auto = act === 'autoOn';
+        if (room.phase !== 'torneo' && room.phase !== 'premios') room.phaseEndsAt = endsAtFor(room.phase);
+        touch();
+        break;
       default:
         fail(400, 'bad_action', 'Acción desconocida.');
     }
@@ -1197,9 +1245,66 @@ function resetRoom() {
   room.feed = [];
   room.phase = 'llegada';
   room.phaseStartedAt = now();
-  room.phaseEndsAt = now() + PHASES[0].seconds * 1000;
+  room.phaseEndsAt = endsAtFor('llegada');
+  room.lastResetAt = now();
   for (const c of clients) c.last = null;
   touch();
+}
+
+// ------------------------------------------------------------------ scheduler
+
+/** Next phase boundary still ahead of the clock, or null. */
+function nextBoundary() {
+  const t = now();
+  const b = boundaries(t).find((x) => x.key !== 'reset' && x.time > t);
+  return b ? { phase: b.key, at: b.time } : null;
+}
+
+function scheduleInfo() {
+  return { auto: room.auto, next: nextBoundary(), start: classDay(now()).start, startLabel: fmtHM(classDay(now()).start) };
+}
+
+/** Where the phase countdown points: the next real boundary when auto, else the nominal length. */
+function endsAtFor(name) {
+  const nominal = now() + PHASES[PHASE_IDS.indexOf(name)].seconds * 1000;
+  if (!room.auto || name === 'torneo' || name === 'premios') return nominal;
+  const nb = nextBoundary();
+  return nb ? nb.at : nominal;
+}
+
+function markApplied(id) {
+  if (!room.applied.includes(id)) room.applied.push(id);
+  if (room.applied.length > 40) room.applied.splice(0, room.applied.length - 40);
+}
+
+/**
+ * Edge-triggered: a boundary fires once, the first time the clock is at or past it while the server runs.
+ * At startup, boundaries already behind the clock are marked applied without firing (no jumping mid-class),
+ * except the pre-class reset, which still clears a stale room.
+ */
+function runSchedule(startup = false) {
+  const t = now();
+  const list = boundaries(t);
+  const classStart = list.find((b) => b.key === 'llegada').time;
+  let changed = false;
+  for (const b of list) {
+    if (b.time > t || room.applied.includes(b.id)) continue;
+    markApplied(b.id);
+    changed = true;
+    if (b.key === 'reset') {
+      if (room.lastResetAt < b.time && (!startup || t < classStart)) resetRoom();
+      continue;
+    }
+    if (startup || !room.auto) continue;
+    if (room.phase === 'torneo' && room.tournament && room.tournament.state !== 'done') continue; // never cut a tournament
+    if (PHASE_IDS.indexOf(b.key) > PHASE_IDS.indexOf(room.phase) || b.key === 'llegada') {
+      if (b.key !== room.phase) setPhase(b.key);
+    }
+  }
+  if (changed) {
+    room.phaseEndsAt = room.phase === 'torneo' || room.phase === 'premios' ? room.phaseEndsAt : endsAtFor(room.phase);
+    touch();
+  }
 }
 
 // ------------------------------------------------------------------ persistence
@@ -1223,6 +1328,9 @@ function save() {
     tournament: room.tournament,
     awards: room.awards,
     podium: room.podium,
+    auto: room.auto,
+    applied: room.applied,
+    lastResetAt: room.lastResetAt,
     teams: [...room.teams.values()].map(({ fightId, bars, lastSuper, lastCheer, ...t }) => t),
   };
   try {
@@ -1249,6 +1357,9 @@ function load() {
     room.feedSeq = s.feedSeq || 0;
     room.awards = s.awards || null;
     room.podium = s.podium || null;
+    if (typeof s.auto === 'boolean' && process.env.CLASS_AUTO !== '0') room.auto = s.auto;
+    room.applied = Array.isArray(s.applied) ? s.applied : [];
+    room.lastResetAt = s.lastResetAt || 0;
     room.tournament = s.tournament || null;
     for (const t of s.teams || []) {
       t.stats = { ...newStats(), ...t.stats };
@@ -1400,6 +1511,9 @@ const server = http.createServer(async (req, res) => {
 });
 
 load();
+runSchedule(true);
+if (room.phase !== 'torneo' && room.phase !== 'premios') room.phaseEndsAt = endsAtFor(room.phase);
+setInterval(() => runSchedule(false), T.schedTick).unref();
 if (DATA_DIR) setInterval(() => dirty && save(), T.saveEvery).unref();
 
 for (const sig of ['SIGTERM', 'SIGINT']) {

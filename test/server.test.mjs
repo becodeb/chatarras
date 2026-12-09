@@ -27,7 +27,7 @@ async function startServer(extraEnv = {}) {
   const port = await freePort();
   const child = spawn(process.execPath, ['server.mjs'], {
     cwd: ROOT,
-    env: { ...process.env, PORT: String(port), FAST: '1', TICK_MS: '10', ...extraEnv },
+    env: { ...process.env, PORT: String(port), FAST: '1', TICK_MS: '10', CLASS_AUTO: '0', ...extraEnv },
     stdio: ['ignore', 'pipe', 'inherit'],
   });
   await new Promise((resolve, reject) => {
