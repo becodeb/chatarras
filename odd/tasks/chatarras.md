@@ -247,10 +247,10 @@ TDD: **off** (no project configuration). Each task runs functional checks: `node
 - [x] **T02 Server.** (done 2026-12-09; evidence in Progress)
   - `server.mjs`: static files, the single room state, SSE, the actions API, live fights at 10 Hz, challenges and protection, boxes and keys, phases, the tournament bracket, the awards, a JSON snapshot in `DATA_DIR`, and `GET /health`.
   - Tests with `node --test` over HTTP.
-- [ ] **T03 Student UI.**
+- [x] **T03 Student UI.**
   - Arrival (names), the garage, boxes, the bot ladder, the class list and challenges, the shared fight view with SÚPER, tournament spectator and cheers, awards.
   - It fits at 1366×768.
-- [ ] **T04 Projector and teacher UI.** All phases, the bracket and live fight view, cheers, teacher toolbar.
+- [x] **T04 Projector and teacher UI.** All phases, the bracket and live fight view, cheers, teacher toolbar.
 - [ ] **T05 E2E and polish.**
   - A Playwright script: 3 teams plus the projector through all phases, with screenshots at 1366×768 and 1920×1080, and no console errors.
   - Sound and reduced-motion pass.
@@ -290,3 +290,6 @@ TDD: **off** (no project configuration). Each task runs functional checks: `node
 ## Next step
 
 T03 (student UI) and T04 (projector UI), both reading `docs/api.md` and the shared modules.
+
+- 2026-12-09 ~11:45 ART: T03 (branch ui-alumno, smoke `tools/smoke-alumno.mjs` passing, 0 console errors) and T04 (branch ui-proyector, smoke `tools/smoke-proyector.mjs` passing for 5 and 16 teams) were built in parallel worktrees and merged to main (838071d). `node --test test/*.test.mjs`: 53/53 pass.
+- 2026-12-09 ~11:50 ART: the becode VPS (coolify.becode.com.ar, 45.7.228.105) stopped answering HTTP and SSH right after the second deploy was requested, so every becode app was down. The first deploy of the placeholder had worked. Backup: the same repo is deployed on the Pi's own Coolify (app `spsidurjsns7hnwlpg9yudmk`, project EZE) at https://chatarras-pi.becode.com.ar, with a DNS-only CNAME to mastro.becode.com.ar.
