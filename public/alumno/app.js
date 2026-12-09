@@ -197,7 +197,7 @@ function phaseBanner(d) {
 
 function onFightStart(p) {
   closeRitual();
-  document.querySelectorAll('.phasebanner').forEach((n) => n.remove());
+  document.querySelectorAll('.phasebanner,.cel').forEach((n) => n.remove());
   if (boxView.isOpen()) boxView.close();
   fightView.start(p);
 }
@@ -241,9 +241,24 @@ async function pickLook(key, id) {
   }
 }
 
+app.boxClosed = () => {
+  const el = document.querySelector('.stage-art');
+  if (!el) return;
+  el.classList.remove('got');
+  void el.offsetWidth;
+  el.classList.add('got');
+  sfx.part();
+};
+
 app.boxOpened = (r) => {
   const slot = PARTS[r.partId] && PARTS[r.partId].slot;
   if (slot) {
+    // A new part for an empty open slot goes straight onto the machine: the reward is visible.
+    const me0 = app.state && app.state.me;
+    if (me0 && SLOT_LABELS[slot] && me0.cfg[slot] === 'nada' && !(me0.unlockedSlots && me0.unlockedSlots[slot] === false)) {
+      me0.unlocked = me0.unlocked.includes(r.partId) ? me0.unlocked : [...me0.unlocked, r.partId];
+      pickPart(slot, r.partId);
+    }
     app.U.fresh[slot] = r.partId;
     app.U.tab = slot;
     setTimeout(() => {

@@ -11,6 +11,7 @@ export function createBoxView(app) {
   document.body.appendChild(root);
   let open = false;
   let busy = false;
+  let chosen = false;
   let resolveFn = null;
   const timers = new Set();
   const later = (fn, ms) => {
@@ -31,6 +32,8 @@ export function createBoxView(app) {
     const r = resolveFn;
     resolveFn = null;
     if (r) r();
+    if (chosen && app.boxClosed) app.boxClosed();
+    chosen = false;
   }
 
   function closedStage() {
@@ -111,6 +114,7 @@ export function createBoxView(app) {
         root.querySelectorAll('.bcard').forEach((c) => c.classList.remove('chosen', 'gone'));
         return;
       }
+      chosen = true;
       app.boxOpened(r);
       later(() => {
         if (r.offer) {

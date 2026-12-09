@@ -153,11 +153,11 @@ export function createFightView(app) {
     void b.offsetWidth;
     b.classList.add('hit');
     const cur = F.bars[kid] || 0;
-    if (cur < F.need && F.supersUsed < 2) {
-      const next = F.bars.slice();
-      next[kid] = cur + 1;
-      setBars(next);
-    }
+    // A full bar (or no SÚPER left) needs no request: it saves the server from the mashing.
+    if (cur >= F.need || F.supersUsed >= 2) return;
+    const next = F.bars.slice();
+    next[kid] = cur + 1;
+    setBars(next);
     api('super', { kid }).then((r) => {
       if (r && r.ok && F && !F.over && typeof r.bar === 'number') {
         const next = F.bars.slice();
