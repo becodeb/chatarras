@@ -234,7 +234,7 @@ Phases: Llegada → Liga de robots → Contra la clase → Torneo → Premios.
 
 TDD: **off** (no project configuration). Each task runs functional checks: `node --test` and Playwright smoke scripts with `NODE_PATH=/tmp/pw/node_modules` and `executablePath:'/usr/bin/chromium'`, `--disable-gpu`. Route: delegated direct (writer trigger: many non-trivial files).
 
-- [ ] **T01 Catalog, simulation, drawing.**
+- [x] **T01 Catalog, simulation, drawing.** (done 2026-12-09; evidence in Progress)
   - Files: `public/game/parts.js` (catalog), `public/game/sim.js` (deterministic sim with live inputs) and `public/game/draw.js` (machine SVG for every part, cosmetics, mirrored, bots).
   - Tests:
     - determinism;
@@ -268,7 +268,18 @@ TDD: **off** (no project configuration). Each task runs functional checks: `node
 ## Progress
 
 - 2026-12-09: design agreed (the teacher chose Chatarras over Carrera de fantasmas). The repo is initialized locally.
+- 2026-12-09: **T01 done.**
+  - Commits: `b029612` parts catalog, `0ebc5c1` sim + tests + `tools/balance.mjs`, `81e68a8` draw, `193a717` contact sheet.
+  - Check: `node --test test/*.test.mjs` gives 41 tests, 41 pass, 0 fail (`test/sim.test.mjs` and `test/draw.test.mjs`).
+  - Parts: 30 parts plus `nada`, 4 cosmetic slots (8, 6, 6 and 5 options), 7 bots (the boss Chatarrón is `big:true`).
+  - Balance, measured with `tools/balance.mjs`:
+    - Starter (`defaultConfig()`) beats bot 1 in 11.6 s and loses to bots 2 to 7.
+    - The ladder is monotonic on both sides of the arena, with durations of 11.9 to 23.4 s.
+    - Every bot is beatable by builds made of starter parts plus at most i+1 extra unlocked parts (techo opens at 2 wins, atrás at 4). The test finds at least 5 winning builds per bot; the full search found between 41 and 2227 per bot.
+    - On 3000 random matchups the median is 12.9 s, p10 is 7.6 s, p90 is 26.2 s, and 2.7 % end at the 45 s cap (stalls decided by the HP ratio). No NaN and no machine outside the arena.
+  - Contact sheet: `tools/sheet.html`; screenshots in `shots/` (git-ignored), rendered with Playwright and viewed. Fonts load from Google Fonts.
+  - Notes for the next tasks: the shared modules import each other as `./parts.js?v=__V__`. The sim is fully deterministic, so the seed only jitters the first cooldowns. `MACHINE_CSS` (exported by `draw.js`) must be shipped with the page.
 
 ## Next step
 
-T01 by a delegated writer.
+T02 (server) by a delegated writer, building on `public/game/*.js`.
