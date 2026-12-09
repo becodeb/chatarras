@@ -103,23 +103,13 @@ export async function loadArena() {
   return !!arenaMod;
 }
 
-function sideSpec(s) {
-  const kids = s.kids || [];
-  return {
-    names: s.names || [s.name],
-    cfg: s.cfg,
-    look: s.look || {},
-    colors: kids.map((k) => k.hex || k.color),
-    kids,
-    big: !!s.big || !!(s.look && s.look.big),
-  };
-}
-
 /** A shared arena in `el` for fightStart payload `f`; falls back to a still picture when the module is missing. */
-export function makeArena(el, f, { big = false } = {}) {
+export function makeArena(el, f, { big = false, onEvent = null } = {}) {
   if (arenaMod && arenaMod.createArena) {
     try {
-      return arenaMod.createArena(el, { a: sideSpec(f.a), b: sideSpec(f.b), big });
+      const arena = arenaMod.createArena(el, { a: f.a, b: f.b, big, onEvent });
+      if (f.countdownMs > 0 && arena.countdown) arena.countdown(f.countdownMs);
+      return arena;
     } catch (e) {
       console.warn('arena failed', e);
     }

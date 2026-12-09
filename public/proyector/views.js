@@ -9,6 +9,12 @@ const HOST = 'chatarras.becode.com.ar';
 /** Display parts of a team-like object (state card or fightStart side). */
 const nm = (t) => namesHTML(t);
 
+function arenaSound(ev) {
+  if (ev.type === 'hit') sfx.hit();
+  else if (ev.type === 'super') sfx.go();
+  else if (ev.type === 'ko' || ev.type === 'off' || ev.type === 'flip' || ev.type === 'ram') sfx.crash();
+}
+
 // ================================================================ Llegada
 
 export function llegada(S) {
@@ -99,7 +105,7 @@ export function clase(S, ctx) {
     const t = h(`<div class="card ft pop"><div class="vs">${esc(f.a.name)}<em>contra</em>${esc(f.b.name)}</div><div class="ar"></div></div>`);
     grid.appendChild(t);
     const holder = t.querySelector('.ar');
-    const arena = makeArena(holder, f);
+    const arena = makeArena(holder, f, { onEvent: (ev) => { if (ev.type === 'hit' && Math.random() < 0.15) sfx.hit(); } });
     tiles.set(f.fightId, { el: t, arena });
     relayout();
   }
@@ -187,7 +193,7 @@ export function torneo(S, ctx) {
     holder.innerHTML = '';
     curFight = f;
     crowd = { a: 0, b: 0 };
-    arena = makeArena(holder, f, { big: true });
+    arena = makeArena(holder, f, { big: true, onEvent: arenaSound });
     setNames(f);
     showCrowd();
   }
@@ -259,7 +265,6 @@ export function torneo(S, ctx) {
       if (type === 'frame') {
         arena.frame(msg);
         if (msg.crowd) { crowd = { a: Math.max(crowd.a, msg.crowd.a || 0), b: Math.max(crowd.b, msg.crowd.b || 0) }; showCrowd(); }
-        for (const ev of msg.events || []) if (ev.type === 'hit' && Math.random() < 0.5) sfx.hit();
       }
       if (type === 'end') { arena.end(msg); sfx.win(); }
     },
