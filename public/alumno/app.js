@@ -1,9 +1,9 @@
 // Student screen glue: arrival, session, SSE state, actions, the ready ritual and overlays.
 import { PARTS, BOTS, SLOT_LABELS } from '../game/parts.js?v=__V__';
-import { esc, $, ICONS, token, machine, FALLBACK_KIDS, tokenSVG, fmtClock } from './ui.js?v=__V__';
+import { esc, $, ICONS, machine, FALLBACK_KIDS, tokenSVG, setHTML, confetti } from './ui.js?v=__V__';
 import { session, setToken, api, connect } from './net.js?v=__V__';
 import { sfx, say, isMuted, setMuted, unlock } from './sound.js?v=__V__';
-import { createGarage, premiosHTML, missionText } from './garage.js?v=__V__';
+import { createGarage, premiosHTML } from './garage.js?v=__V__';
 import { createFightView } from './fight.js?v=__V__';
 import { createBoxView, celebrate } from './box.js?v=__V__';
 
@@ -162,8 +162,21 @@ function onState(d) {
   const prem = d.phase === 'premios';
   $('#garage').classList.toggle('hidden', prem);
   premEl.classList.toggle('hidden', !prem);
-  if (prem) premEl.innerHTML = premiosHTML(d);
-  else garage.update(d);
+  if (prem) {
+    if (setHTML(premEl, JSON.stringify([d.awards, d.podium, me.cfg, me.look]), () => premiosHTML(d)) && !app.premShown) {
+      app.premShown = true;
+      const layer = document.createElement('div');
+      layer.className = 'conflayer';
+      document.body.appendChild(layer);
+      confetti(layer, 70);
+      setTimeout(() => confetti(layer, 50), 1200);
+      setTimeout(() => layer.remove(), 6000);
+      sfx.win();
+    }
+  } else {
+    app.premShown = false;
+    garage.update(d);
+  }
   if (d.phase !== lastPhase) {
     if (lastPhase !== null) phaseBanner(d);
     lastPhase = d.phase;
@@ -180,7 +193,6 @@ function phaseBanner(d) {
   el.innerHTML = `<div><small>Ahora</small><b>${esc(ph ? ph.name : d.phase)}</b></div>`;
   document.body.appendChild(el);
   setTimeout(() => el.remove(), 2600);
-  say(`${ph ? ph.name : ''}. ${missionText(d)}`);
 }
 
 function onFightStart(p) {
@@ -294,7 +306,6 @@ function startRitual(action) {
       <button class="rit-no" data-no>Mejor no</button>
     </div>`;
   document.body.appendChild(el);
-  say(me.kids.length > 1 ? 'Cada uno aprieta su botón Listo' : 'Apretá Listo');
   el.addEventListener('click', (e) => {
     if (e.target.closest('[data-no]')) {
       sfx.click();
@@ -338,6 +349,7 @@ async function readyKid(i) {
 // ---------------------------------------------------------------- events
 
 document.addEventListener('pointerdown', unlock, { once: true });
+document.addEventListener('keydown', unlock, { once: true });
 
 document.addEventListener('click', (e) => {
   if (!app.state) return;

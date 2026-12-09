@@ -48,7 +48,6 @@ export function createBoxView(app) {
         <button class="say" data-say="Le toca abrir a ${esc(kid.name)}. Tocá la caja." aria-label="Escuchar">${ICONS.speaker}</button>
         <button class="bx-later" data-act="later">Después</button>
       </div>`;
-    say(`Le toca abrir a ${kid.name}`);
   }
 
   function reveal() {
@@ -147,7 +146,6 @@ export function celebrate({ title, sub = '', icon = ICONS.star, say: sayText = '
     document.body.appendChild(el);
     confetti(el, 50);
     sfx.unlock();
-    say(sayText || title);
     let done = false;
     const end = () => {
       if (done) return;

@@ -210,6 +210,11 @@ try {
   await pA.waitForSelector('.tc [data-act="challenge"]', { timeout: 5000 });
   await sleep(2800);
   await shot(pA, 'garage-clase');
+  const lay = await pA.evaluate(() => ({
+    page: document.scrollingElement.scrollHeight - innerHeight,
+    cards: [...document.querySelectorAll('.g-left,.g-right')].map((e) => e.scrollHeight - e.clientHeight),
+  }));
+  ok(lay.page <= 1 && lay.cards.every((d) => d <= 2), `garage fits 1366x768 without vertical scroll (${JSON.stringify(lay)})`);
   const cards = await pA.$$('.tc [data-act="challenge"]');
   ok(cards.length >= 2, `clase list shows the other teams (${cards.length})`);
   await fclick(pA, '.tc [data-act="challenge"] >> nth=0');

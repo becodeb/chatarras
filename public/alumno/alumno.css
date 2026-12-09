@@ -351,3 +351,9 @@ body.in .notus{display:block}
   *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
   .bx-rays{animation:none!important}
 }
+
+.conflayer{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:60}
+.conflayer .conf{position:absolute}
+.prem-art{height:230px;position:relative}
+.prem-art svg{position:absolute;inset:0;width:100%;height:100%}
+.prem-art::after{content:'';position:absolute;left:30%;right:30%;bottom:6px;height:12px;border-radius:50%;background:var(--ink);opacity:.15}

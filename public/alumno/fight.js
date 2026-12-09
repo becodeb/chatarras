@@ -91,7 +91,6 @@ export function createFightView(app) {
       }, ms);
       if (p.challengedBy) {
         sfx.challenge();
-        say(`${p.challengedBy.name} te desafían`);
       }
     } else {
       F.live = true;
