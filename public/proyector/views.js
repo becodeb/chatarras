@@ -32,6 +32,7 @@ export function llegada(S) {
       const n = S.teams.length;
       count.textContent = n === 0 ? 'Todavía no entró nadie' : n === 1 ? '1 equipo adentro' : `${n} equipos adentro`;
       teams.classList.toggle('many', n > 10);
+      el.classList.toggle('crowd', n > 10);
       let fresh = 0;
       sync(teams, S.teams, (t) => t.id,
         () => h('<div class="card tc"><div class="mw"></div><div class="nms"></div></div>'),
@@ -206,7 +207,7 @@ export function torneo(S, ctx) {
     const sig = JSON.stringify([rounds, tn.current, labels]);
     if (bracket._sig === sig) return;
     bracket._sig = sig;
-    bracket.innerHTML = rounds.map((r, ri) => `<div class="rd"><h4>${roundName(r.length)}</h4>${r.map((m, mi) => {
+    bracket.innerHTML = rounds.map((r, ri) => `<div class="rd"><h4>${roundName(r.length)}</h4><div class="rm">${r.map((m, mi) => {
       const cur = tn.current && tn.current.round === ri && tn.current.idx === mi;
       const line = (id) => {
         if (!id) return `<div class="bye">${m.bye ? 'pasa directo' : '?'}</div>`;
@@ -214,7 +215,7 @@ export function torneo(S, ctx) {
         return `<div class="${cls}">${esc(nameOf(id))}</div>`;
       };
       return `<div class="bm ${cur ? 'cur' : ''}">${line(m.a)}${line(m.b)}</div>`;
-    }).join('')}</div>`).join('') || '<div class="rd"><h4>Cuadro</h4></div>';
+    }).join('')}</div></div>`).join('') || '<div class="rd"><h4>Cuadro</h4></div>';
   }
 
   function setOverlay(key, html) {

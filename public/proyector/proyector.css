@@ -109,9 +109,10 @@ h1,h2,h3,p{margin:0}
 .rank .c .cup{width:1.5rem;height:1.5rem}
 
 /* ---------- torneo */
-.v-torneo{padding:1rem 1.4rem}
+.v-torneo{padding:1rem 1.4rem 5.4rem}
 .bracket{width:31rem;flex:none;display:flex;gap:.7rem;min-height:0}
-.rd{flex:1;display:flex;flex-direction:column;justify-content:space-around;gap:.4rem;min-width:0}
+.rd{flex:1;display:flex;flex-direction:column;gap:.4rem;min-width:0}
+.rm{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:space-around;gap:.4rem}
 .rd h4{font:1.6rem var(--fd);margin:0;text-align:center;color:var(--ink2)}
 .bm{border:.15rem solid var(--ink);border-radius:.5rem;background:#fff;font-size:1.3rem;line-height:1.1;overflow:hidden}
 .bm div{padding:.18rem .35rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;gap:.25rem;align-items:center}
@@ -144,12 +145,14 @@ h1,h2,h3,p{margin:0}
 .pit .w1{font:11rem/.9 var(--fd);color:var(--red);text-shadow:.35rem .35rem 0 var(--ink);animation:wob 1s ease-in-out infinite alternate}
 .pit .w2{font:2.6rem var(--fd);margin-top:1rem;text-align:center;max-width:46rem}
 .pit .w3{font:14rem/1 var(--fd);margin-top:.5rem;font-variant-numeric:tabular-nums}
-.champ{position:absolute;inset:0;z-index:6;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(251,248,238,.9)}
-.champ .trophy{width:21rem;height:auto;animation:wob 1.4s ease-in-out infinite alternate}
+.champ{position:absolute;inset:0;z-index:6;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#FBF8EE}
+.champ .trophy{width:15rem;height:auto;animation:wob 1.4s ease-in-out infinite alternate}
 .champ h2{font:3rem var(--fd);margin-top:.4rem}
-.champ .who{font:7rem/1 var(--fd);margin-top:.3rem;background:var(--hl);padding:.2rem 2rem 0;border-radius:var(--blob);border:.25rem solid var(--ink);text-align:center}
+.champ .who{font:6rem/1 var(--fd);margin-top:.3rem;background:var(--hl);padding:.2rem 2rem 0;border-radius:var(--blob);border:.25rem solid var(--ink);text-align:center}
 .champ .who .nm{margin:0 .8rem;font-size:inherit}
-.champ .mw{width:22rem}
+.champ .mw,.pod .mw{flex:none;display:block}
+.champ .mw svg,.pod .mw svg{height:auto}
+.champ .mw{width:15rem}
 .wait{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:4rem var(--fd);color:var(--ink2);text-align:center}
 .confetti{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:7}
 .confetti i{position:absolute;top:-2rem;width:1rem;height:1.5rem;animation:fall linear forwards}
@@ -159,7 +162,7 @@ h1,h2,h3,p{margin:0}
 .v-premios{flex-direction:column;align-items:center}
 .podium{flex:1;min-height:0;width:100%;display:flex;align-items:flex-end;justify-content:center;gap:2rem;padding-bottom:.4rem}
 .pod{display:flex;flex-direction:column;align-items:center;width:26rem;min-height:0}
-.pod .mw{width:100%;max-width:22rem}
+.pod .mw{width:100%;max-width:20rem}
 .pod .nms{font:2.2rem/1.1 var(--fd);text-align:center;margin:.2rem 0 .4rem}
 .pod .nms .nm b{font:inherit}
 .pod .blk{width:100%;border:.25rem solid var(--ink);border-bottom:0;border-radius:1rem 1rem 0 0;display:flex;align-items:flex-start;justify-content:center;font:7rem/1 var(--fd);padding-top:.4rem;box-shadow:.3rem 0 0 var(--ink)}
@@ -220,3 +223,11 @@ h1,h2,h3,p{margin:0}
 .v-liga .grid.dense .lc .mw{margin:0 1.6rem}
 .bigsec{font-size:3.4rem;text-align:center;margin-bottom:.4rem}
 .v-llegada .teams.many{gap:.8rem}
+.v-llegada.crowd .hero h1{font-size:4.4rem}
+.v-llegada.crowd .logo{width:22rem}
+.v-llegada.crowd .logo .lg-m{width:8rem}
+.v-llegada.crowd .join .url{font-size:4.2rem;padding:.1rem 1.4rem 0}
+.v-llegada.crowd .join .l1{font-size:2rem}
+.v-llegada.crowd .count{margin:.4rem 0 .3rem;font-size:1.8rem}
+.tc.sm{width:11rem;padding:.3rem .5rem .4rem}
+.tc.sm .nms{font-size:1.25rem}

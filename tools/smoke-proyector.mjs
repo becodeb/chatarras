@@ -53,7 +53,9 @@ async function main() {
   // Llegada: teams join through the HTTP API.
   const names = [['Juli', 'Tomi', 'Cata'], ['Lola', 'Fran'], ['Mateo'], ['Sofi', 'Benja'], ['Emi', 'Ana', 'Pipo']];
   const teams = [];
-  for (const n of names) { teams.push(await post('/api/join', { names: n })); await sleep(300); }
+  const EXTRA = Number((process.argv.find((a) => a.startsWith('--teams=')) || '').slice(8)) || 0; // extra teams, for crowded layouts
+  for (let i = 0; i < EXTRA; i++) names.push(['Equipo' + (i + 1), 'Amigo' + (i + 1)].slice(0, 1 + (i % 3 ? 1 : 0)));
+  for (const n of names) { teams.push(await post('/api/join', { names: n })); await sleep(FAST ? 40 : 300); }
   await page.waitForFunction((n) => document.querySelectorAll('.v-llegada .tc').length === n, names.length);
   check(true, '5 teams appear on the Llegada screen');
   await shot('1-llegada');
