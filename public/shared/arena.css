@@ -12,7 +12,7 @@
   repeating-linear-gradient(90deg,rgba(255,255,255,.18) 0 calc(var(--u)*1.1),rgba(0,0,0,.05) calc(var(--u)*1.1) calc(var(--u)*2.2)),
   linear-gradient(#C99C62,#B6864F);border-top:calc(var(--u)*.45) solid #2A2833}
 .ar-floor::after{content:'';position:absolute;left:50%;top:0;bottom:0;width:calc(var(--u)*.5);margin-left:calc(var(--u)*-.25);background:repeating-linear-gradient(#FFE14D 0 calc(var(--u)*2),transparent calc(var(--u)*2) calc(var(--u)*3.5));opacity:.8}
-.ar-wall{position:absolute;top:30%;bottom:0;width:calc(var(--u)*2.8);z-index:1}
+.ar-wall{position:absolute;top:30%;bottom:0;width:calc(var(--u)*2.8);z-index:1;transition:left .1s linear,right .1s linear}
 .ar-wall svg{width:100%;height:100%;display:block}
 .ar-wall.l{left:0}
 .ar-wall.r{right:0;transform:scaleX(-1)}

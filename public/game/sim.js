@@ -13,6 +13,15 @@ export const DT = 0.1;
 export const MAX_T = 45;
 export const ARENA = 100;
 export const WALL_ZONE = 2; // spiked wall thickness: touching it hurts
+// Closing walls: after CLOSE_START seconds the spiked walls creep inwards so stalled fights end.
+export const CLOSE_START = 15;
+export const CLOSE_END = 35;
+export const CLOSE_MAX = 28; // how far each wall travels (arena units)
+/** Inner edge of the left wall at time t (the right one mirrors it at ARENA - wallAt(t)). */
+export function wallAt(t) {
+  const k = Math.min(1, Math.max(0, (t - CLOSE_START) / (CLOSE_END - CLOSE_START)));
+  return WALL_ZONE + k * CLOSE_MAX;
+}
 export const MAX_SUPERS = 2;
 export const SUPER_TIME = 2;
 export const STAT_MAX = { ataque: 10, vida: 80, empuje: 8, rapidez: 18, peso: 30 };
@@ -311,6 +320,7 @@ export function step(S, inputs = {}) {
   const { a: A, b: B } = S;
   S.tick += 1;
   S.t = S.tick * DT;
+  const W = wallAt(S.t);
 
   // 1. SUPER triggers
   for (const M of [A, B]) {
@@ -348,7 +358,7 @@ export function step(S, inputs = {}) {
     if (M.kite) {
       const own = M.dir === 1 ? M.x - M.len / 2 : ARENA - (M.x + M.len / 2);
       if (gap > M.kite + 2) return sp;
-      if (gap < M.kite - 2) return own > WALL_ZONE + 6 ? -0.6 * sp : 0;
+      if (gap < M.kite - 2) return own > W + 6 ? -0.6 * sp : 0;
       return 0;
     }
     if (M.hold && gap <= M.hold) return 0;
@@ -379,14 +389,14 @@ export function step(S, inputs = {}) {
 
   // wall clamp + overlap fix (twice so a machine on the wall pushes the other one back)
   const clamp = () => {
-    A.x = Math.max(A.x, WALL_ZONE + A.len / 2);
-    B.x = Math.min(B.x, ARENA - WALL_ZONE - B.len / 2);
+    A.x = Math.max(A.x, W + A.len / 2);
+    B.x = Math.min(B.x, ARENA - W - B.len / 2);
   };
   clamp();
   gap = gapOf(S);
   if (gap < 0) {
-    const aWall = A.x - A.len / 2 <= WALL_ZONE + 0.01;
-    const bWall = B.x + B.len / 2 >= ARENA - WALL_ZONE - 0.01;
+    const aWall = A.x - A.len / 2 <= W + 0.01;
+    const bWall = B.x + B.len / 2 >= ARENA - W - 0.01;
     if (aWall && !bWall) B.x -= gap;
     else if (bWall && !aWall) A.x += gap;
     else {
@@ -403,7 +413,7 @@ export function step(S, inputs = {}) {
   const queue = [];
   for (const M of [A, B]) {
     const own = M.dir === 1 ? M.x - M.len / 2 : ARENA - (M.x + M.len / 2);
-    const atWall = own <= WALL_ZONE + 0.05;
+    const atWall = own <= W + 0.05;
     M.atWall = atWall;
     if (atWall && !M.wallImmune) {
       M.wallT += DT;
@@ -520,8 +530,8 @@ export function step(S, inputs = {}) {
   clamp();
   gap = gapOf(S);
   if (gap < 0) {
-    const aWall = A.x - A.len / 2 <= WALL_ZONE + 0.01;
-    const bWall = B.x + B.len / 2 >= ARENA - WALL_ZONE - 0.01;
+    const aWall = A.x - A.len / 2 <= W + 0.01;
+    const bWall = B.x + B.len / 2 >= ARENA - W - 0.01;
     if (aWall && !bWall) B.x -= gap;
     else if (bWall && !aWall) A.x += gap;
     else {

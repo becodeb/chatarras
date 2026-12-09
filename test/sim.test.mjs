@@ -70,10 +70,10 @@ test('step advances 0.1 s and a finished fight stays finished', () => {
   assert.deepEqual(again.events, []);
 });
 
-test('45 s cap: unarmed machines end by time, the higher HP ratio wins', () => {
+test('closing walls end a stalled fight between unarmed machines before the 45 s cap', () => {
   const r = simulate(cfg(), cfg());
-  assert.equal(r.seconds, MAX_T);
-  assert.equal(r.result.reason, 'time');
+  assert.ok(r.seconds < MAX_T, `took ${r.seconds}s`);
+  assert.ok(events(r, (e) => e.type === 'wall').length > 0);
   const wall = simulate(cfg({ ruedas: 'orugas' }), cfg());
   assert.ok(wall.seconds <= MAX_T);
 });
@@ -87,7 +87,7 @@ test('spiked walls hurt a machine that is pushed against them', () => {
 
 test('Cola de pinchos: the walls do not hurt', () => {
   const r = simulate(cfg({ ruedas: 'orugas' }), cfg({ atras: 'cola' }));
-  assert.equal(events(r, (e) => e.type === 'wall').length, 0);
+  assert.equal(events(r, (e) => e.type === 'wall' && e.target === 'b').length, 0);
 });
 
 test('front damage breaks front parts first and they fall off before the body', () => {

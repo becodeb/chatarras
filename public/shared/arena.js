@@ -20,6 +20,7 @@
 // `el` should have a size (width at least); the arena fills it. It adds the class `arena` to `el` and loads
 // arena.css and the machine CSS by itself. Sizes follow the width of `el` (via the --u CSS variable).
 import { machineSVG, MACHINE_CSS } from '../game/draw.js?v=__V__';
+import { wallAt, WALL_ZONE } from '../game/sim.js?v=__V__';
 
 const INK = '#2A2833';
 const FRAME_MS = 105; // interpolation window: a bit over one 100 ms tick
@@ -382,6 +383,11 @@ export function createArena(el, opts = {}) {
     frame(f) {
       if (dead || !f) return;
       t0 = performance.now();
+      if (typeof f.t === 'number') {
+        const shift = `${(wallAt(f.t) - WALL_ZONE).toFixed(2)}%`;
+        wallEls.l.style.left = shift;
+        wallEls.r.style.right = shift;
+      }
       // Events first: a part that just broke is still in the DOM and flies away from it.
       for (const ev of f.events || []) handleEvent(ev, f);
       for (const s of ['a', 'b']) {
