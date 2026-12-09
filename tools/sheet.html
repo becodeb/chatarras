@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Chatarras: contact sheet</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat+Brush&family=Patrick+Hand&display=swap">
+<style>
+:root{--paper:#FBF8EE;--grid:#cfe1f1;--ink:#2A2833;--fd:'Caveat Brush','Comic Sans MS',cursive;--fb:'Patrick Hand','Comic Sans MS',sans-serif}
+body{margin:0;padding:18px 22px 40px;color:var(--ink);font-family:var(--fb);font-size:17px;
+ background-color:var(--paper);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:24px 24px}
+h2{font-family:var(--fd);font-weight:400;font-size:30px;margin:22px 0 8px}
+.grid{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}
+.icons{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}
+.card{background:#fff;border:3px solid var(--ink);border-radius:18px 24px 16px 26px/26px 16px 24px 18px;padding:6px 8px;text-align:center}
+.card b{font-family:var(--fd);font-weight:400;font-size:20px;display:block}
+.card small{display:block;opacity:.7;font-size:14px}
+.card svg{width:100%;height:auto;display:block}
+.mach .p-ruedas{}
+.sub{opacity:.6;font-size:14px}
+@media(min-width:1500px){.grid{grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}}
+</style>
+<style id="mcss"></style>
+</head>
+<body>
+<h1 style="font-family:var(--fd);font-weight:400;font-size:40px;margin:0">Choque de Chatarras: hoja de piezas</h1>
+<div id="root"></div>
+<script type="module">
+import {PARTS,SLOTS,SLOT_LABELS,BOTS,COSMETIC_SLOTS,COSMETIC_KEYS,defaultConfig,slotOptions} from '../public/game/parts.js?v=__V__';
+import {machineSVG,partIcon,cosmeticIcon,MACHINE_CSS} from '../public/game/draw.js?v=__V__';
+import {stats} from '../public/game/sim.js?v=__V__';
+document.getElementById('mcss').textContent=MACHINE_CSS+'.spin,.flame,.rotor{animation:none!important}';
+const q=new URLSearchParams(location.search).get('only');
+const BASE={cuerpo:'caja',ruedas:'chicas',frenteArriba:'nada',frenteAbajo:'nada',techo:'nada',atras:'nada'};
+const looks=COSMETIC_KEYS.map(k=>COSMETIC_SLOTS[k].options.map(o=>o.id));
+let rnd=7;const R=()=>{rnd=(rnd*16807)%2147483647;return rnd/2147483647};
+const pick=a=>a[Math.floor(R()*a.length)];
+const randLook=()=>Object.fromEntries(COSMETIC_KEYS.map((k,i)=>[k,pick(looks[i])]));
+const sec=(t,h)=>`<h2>${t}</h2><div class="grid ${h||''}">`;
+let h='';
+h+=sec('Iconos de piezas','icons');
+for(const slot of SLOTS){for(const id of slotOptions(slot)){if(id==='nada'&&slot!=='atras')continue;const p=PARTS[id];h+=`<div class="card">${partIcon(id)}<b>${p.name}</b><small>${p.desc}</small></div>`}}
+h+='</div>';
+h+=sec('Cosméticos','icons');
+for(const k of COSMETIC_KEYS)for(const o of COSMETIC_SLOTS[k].options)h+=`<div class="card">${cosmeticIcon(k,o.id)}<b>${o.name}</b></div>`;
+h+='</div>';
+h+=sec('Una máquina con cada pieza');
+for(const slot of SLOTS){for(const id of slotOptions(slot)){if(id==='nada')continue;const cfg={...BASE,[slot]:id};if(slot==='techo'||slot==='atras'||slot==='frenteAbajo'||slot==='frenteArriba'){}
+ h+=`<div class="card">${machineSVG(cfg,{pintura:pick(looks[0]),calcomania:pick(looks[1]),antena:pick(looks[2]),piloto:pick(looks[3])})}<b>${PARTS[id].name}</b><small>${SLOT_LABELS[slot]}</small></div>`}}
+h+='</div>';
+h+=sec('Los 7 robots de la liga');
+BOTS.forEach((b,i)=>{h+=`<div class="card">${machineSVG(b.cfg,b.look,{flip:i%2===1})}<b>${i+1}. ${b.name}</b><small>${b.hint}</small></div>`});
+h+='</div>';
+h+=sec('Estados: rota, dado vuelta, SÚPER, espejo');
+const st=BOTS[5];
+h+=`<div class="card">${machineSVG(st.cfg,st.look,{broken:['frenteArriba','frenteAbajo']})}<b>piezas caídas</b></div>`;
+h+=`<div class="card">${machineSVG(st.cfg,st.look,{flipped:true})}<b>dado vuelta</b></div>`;
+h+=`<div class="card">${machineSVG(BOTS[4].cfg,BOTS[4].look,{superOn:true})}<b>SÚPER</b></div>`;
+h+=`<div class="card">${machineSVG(BOTS[2].cfg,BOTS[2].look,{flip:true})}<b>espejo</b></div>`;
+h+='</div>';
+h+=sec('Armados al azar');
+for(let i=0;i<12;i++){const cfg={};for(const s of SLOTS)cfg[s]=pick(slotOptions(s));const s=stats(cfg);
+ h+=`<div class="card">${machineSVG(cfg,randLook())}<small>${SLOTS.map(x=>PARTS[cfg[x]].name).join(' / ')}</small><small class="sub">ata ${s.ataque} vida ${s.vida} emp ${s.empuje} rap ${s.rapidez} peso ${s.peso}</small></div>`}
+h+='</div>';
+document.getElementById('root').innerHTML=h;
+document.title='ready';
+</script>
+</body>
+</html>
