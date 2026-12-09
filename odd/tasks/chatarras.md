@@ -244,7 +244,7 @@ TDD: **off** (no project configuration). Each task runs functional checks: `node
     - the bot ladder is monotonic;
     - no fight hits the 45 s cap with the starter build vs bot 1.
   - Plus a contact-sheet HTML at `tools/sheet.html` showing every part, for visual review.
-- [ ] **T02 Server.**
+- [x] **T02 Server.** (done 2026-12-09; evidence in Progress)
   - `server.mjs`: static files, the single room state, SSE, the actions API, live fights at 10 Hz, challenges and protection, boxes and keys, phases, the tournament bracket, the awards, a JSON snapshot in `DATA_DIR`, and `GET /health`.
   - Tests with `node --test` over HTTP.
 - [ ] **T03 Student UI.**
@@ -279,7 +279,14 @@ TDD: **off** (no project configuration). Each task runs functional checks: `node
     - On 3000 random matchups the median is 12.9 s, p10 is 7.6 s, p90 is 26.2 s, and 2.7 % end at the 45 s cap (stalls decided by the HP ratio). No NaN and no machine outside the arena.
   - Contact sheet: `tools/sheet.html`; screenshots in `shots/` (git-ignored), rendered with Playwright and viewed. Fonts load from Google Fonts.
   - Notes for the next tasks: the shared modules import each other as `./parts.js?v=__V__`. The sim is fully deterministic, so the seed only jitters the first cooldowns. `MACHINE_CSS` (exported by `draw.js`) must be shipped with the page.
+- 2026-12-09: **T02 done.**
+  - Commits: `d76170f` server + tests + placeholder pages, then the Dockerfile and `docs/api.md`.
+  - Check: `node --test test/*.test.mjs` gives 53 tests, 53 pass, 0 fail (41 from T01, 12 in `test/server.test.mjs`), twice in a row, about 44 s.
+  - Server tests run the server as a child process with `FAST=1 TICK_MS=10` and cover: static MIME and traversal, join, config validation (locked part, locked slot), a bot fight with box, offer and `openBox`, loss with key and hint, SÚPER only with all bars full, a challenge where both teams get byte-identical frames, busy, protection, repeat and revenge, a full 5-team tournament ending in premios with unique awards, teacher phases, remove and reset, SSE auth, push coalescing, snapshot restart.
+  - `docker build` works and `__V__` is replaced in `public/game/*.js`; the container answers `/health` and `join`.
+  - Protocol: `docs/api.md`. Numbers decided: SÚPER bar 8 (6 with Batería), bot SÚPER times in the doc, late join 3 boxes, 1 box per team at each tournament pit stop, protection 15 s, revenge 20 s.
+  - Risks: the tournament includes teams connected or seen in the last 2 minutes; bots can be fought again for a box in `liga` and `clase` (as the design says), so boxes can be farmed.
 
 ## Next step
 
-T02 (server) by a delegated writer, building on `public/game/*.js`.
+T03 (student UI) and T04 (projector UI), both reading `docs/api.md` and the shared modules.
