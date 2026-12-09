@@ -29,7 +29,7 @@ const T = {
   matchGap: FAST ? 40 : 2000,
   schedTick: FAST ? 20 : 1000,
   toPremios: FAST ? 200 : 8000,
-  protect: FAST ? 400 : 15000,
+  protect: FAST ? 400 : 30000, // rest after a bot or classmate fight: nobody can challenge you
   revenge: FAST ? 4000 : 20000,
   superGap: FAST ? 8 : 66, // about 15 presses per second per kid
   cheerGap: FAST ? 8 : 120,
@@ -715,7 +715,13 @@ function finishFight(f) {
         r.key += 1;
         r.box += addKey(t);
       }
-    } else if (f.kind === 'clase') {
+    }
+    if (f.kind === 'bot' || f.kind === 'clase') {
+      // Time to open boxes and change parts before a classmate can challenge again.
+      t.protectedUntil = now() + T.protect;
+      setTimeout(touch, T.protect + 50).unref();
+    }
+    if (f.kind === 'clase') {
       r.key += 1;
       r.box += addKey(t);
       if (won) {
@@ -724,13 +730,11 @@ function finishFight(f) {
         t.stats.claseWins += 1;
       }
       t.lastOpponent = f.sides[o].teamId;
-      t.protectedUntil = now() + T.protect;
-      setTimeout(touch, T.protect + 50).unref();
       if (!won && !f.isRevenge) {
         t.revenge = { target: f.sides[o].teamId, until: now() + T.revenge };
         setTimeout(touch, T.revenge + 50).unref();
       }
-    } else if (won) {
+    } else if (f.kind === 'torneo' && won) {
       t.stats.torneoWins += 1;
     }
     const after = slotsUnlocked(t);
