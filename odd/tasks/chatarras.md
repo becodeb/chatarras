@@ -256,6 +256,9 @@ TDD: **off** (no project configuration). Each task runs functional checks: `node
   - Sound and reduced-motion pass.
 - [x] **T06 Deploy.**
   - A public repo `becodeb/chatarras`, a Coolify app on `https://chatarras.becode.com.ar`, a health check, and an e2e run against production.
+- [x] **T07 Demo mode.** (done 2026-12-09; evidence in Progress)
+  - `DEMO=1` instance at `chatarras-demo.becode.com.ar`: `/demo` control panel (`public/demo.html`), `POST /api/demo` (`demo.mjs`, loaded lazily), fake classmates driven by a timer, `/?tab=1` per-tab identity. Without `DEMO`: `/demo` redirects, `/api/demo` is 404.
+  - Route: single writer, inline.
 
 ## Acceptance
 
@@ -288,6 +291,7 @@ TDD: **off** (no project configuration). Each task runs functional checks: `node
   - Risks: the tournament includes teams connected or seen in the last 2 minutes; bots can be fought again for a box in `liga` and `clase` (as the design says), so boxes can be farmed.
 - 2026-12-09 15:30 UTC: automatic clock schedule (reset 13:20, llegada 13:30, liga 13:42, clase 13:57, torneo 14:05 ART; `CLASS_START`, `autoOn/autoOff`), tournament pits 45 s / 20 s, persistence test and fight-overlay watchdog, llegada tutorial carousel with schedule in the top bar. `node --test test/*.test.mjs`: 59/59; both smokes pass.
 - 2026-12-09 ~13:00 ART (branch torneo-vivo): live parallel tournament (a whole round fights at once, own fight at 10 Hz, others at 5 Hz; students out of a fight see a grid of live fights, projector shows 1 / 2x2 / 3x3 / 4x4 tiles plus the bracket), challenges also in liga (Robots / Compañeros tabs), endless "Robot sorpresa N" bots after the 7th (`generateBot` in parts.js), and a 3-minute countdown to the torneo on students and projector. Tests, docs/api.md and both smokes updated.
+- 2026-12-09: **T07 demo mode.** Check: `node --test test/*.test.mjs` 71/71 (8 new in `test/demo.test.mjs`: 404 and redirect with DEMO off; with DEMO on the panel, shortcuts, countdown, fakes fighting bots and classmates, SÚPER from fakes, and a 6-fake tournament ending in a champion and premios). `tools/smoke-alumno.mjs` and `tools/smoke-proyector.mjs --fast --teams=3` pass. `/demo` checked at 1280x720 with Playwright (0 console errors, two `/?tab=1` tabs get different teams, nothing in `localStorage`). Not deployed.
 
 ## Next step
 

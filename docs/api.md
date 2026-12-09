@@ -10,7 +10,7 @@ One single class room, state in memory (optional JSON snapshot in `DATA_DIR`). G
 - Sides: in a fight `a` is the left machine (it faces right) and `b` the right machine. In a classmate fight `a` is the challenger.
 - User-facing strings coming from the server (`message`, `hint.text`, awards, feed) are Spanish (Argentina).
 - Environment: `PORT` (default 3000), `DATA_DIR` (snapshot dir), `FAST=1` (tests: countdown 60 ms, tick 5 ms, pit stops 300/200 ms,
-  protection 400 ms, revenge 4 s), `TICK_MS` (overrides the fight tick).
+  protection 400 ms, revenge 4 s), `TICK_MS` (overrides the fight tick), `DEMO=1` (demo instance, see "Demo mode").
 
 ## Static files
 
@@ -422,3 +422,38 @@ partsUnlocked, challengesSent, cheers, lookChanges, dealt, taken, flips, grabs`.
 Clients show a countdown in the last 3 minutes before the `torneo`: it ends at `schedule.next.at` when `schedule.next.phase` is `torneo`,
 otherwise at `phaseEndsAt` while the phase is `clase`. Students see a banner "¡El torneo empieza en 2:59! Terminen su máquina"; the projector
 shows the same number big. When the phase becomes `torneo` students get "¡Empieza el torneo! Miren su pantalla".
+
+## Demo mode
+
+A second deploy (`https://chatarras-demo.becode.com.ar`) runs the same binary with `DEMO=1` and `CLASS_AUTO=0` so the teacher can try every
+mechanic quickly. Everything is gated behind `DEMO=1`; the real class never loads `demo.mjs`.
+
+- `GET /demo`: with `DEMO=1` serves `public/demo.html` (control panel); without it answers `302` to `https://chatarras-demo.becode.com.ar/demo`
+  (`/demo/` and `/demo.html` too).
+- Student page `/?tab=1` keeps its session in `sessionStorage` instead of `localStorage`, so every such tab is a different team.
+- Without `DEMO`, `/api/demo` answers `404 bad_action` for any method and no fake team can exist.
+
+### `POST /api/demo` `{ "op": "...", ... }` (also `GET /api/demo` for `status`)
+
+Every reply is `{ ok: true, demo: true, phase, real, fakes, cap: 25, fights: [{id, kind, phase}], tournament, next, teams: [{id, name, fake, lastSeen}] }`
+plus op-specific `added`, `removed` or `team`. Unknown op: `400 bad_op`.
+
+| op | fields | effect |
+|---|---|---|
+| `status` | | the summary only |
+| `fakes` | `n` (1..24) | adds up to `n` fake teams while the room holds fewer than 25 teams (`409 room_full` when already full) |
+| `clearFakes` | | removes every fake team |
+| `boxes`, `keys` | `teamId?`, `n` | adds boxes (default 5, max 20) or keys (default 10) to the team, default the most recently active real team (`404 no_team` if none) |
+| `unlockAll` | `teamId?` | every part unlocked and `botsBeaten >= 7`, so "Robot sorpresa" shows |
+| `phase` | `phase` | same as the teacher `phase` action |
+| `torneoIn` | `seconds` (default 180) | goes to `clase` and sets `schedule.next = {phase:'torneo', at}` and `phaseEndsAt` so the countdown shows; the torneo starts at `at` unless the phase is changed first |
+| `torneoNow` | | starts the torneo and skips its first pit stop (restarts it from `clase` if it was done) |
+| `reset` | | like the teacher `reset` (clears real and fake teams) |
+
+### Fake teams
+
+Team objects with `fake: true` (persisted in the snapshot; the timer resumes on boot when any exist). They have 1 to 3 Argentine first names,
+a random look, 0 to 4 bots beaten and some extra unlocked parts, and a random valid config. They count as connected, so the tournament includes them.
+A server-side timer (every 2.5 to 5.5 s, jittered) drives them through the normal actions: open pending boxes, and in `liga` / `clase` re-arm their config,
+fight bots (`fightBot`) or challenge a free real or fake team (`challenge`, so busy / protection / repeat rules apply). While any of their fights is live they press every kid's
+SÚPER key at a random moment (through the `super` action, so the 8-press bars and the 2-SÚPER limit apply).
