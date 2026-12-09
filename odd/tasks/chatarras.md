@@ -254,7 +254,7 @@ TDD: **off** (no project configuration). Each task runs functional checks: `node
 - [ ] **T05 E2E and polish.**
   - A Playwright script: 3 teams plus the projector through all phases, with screenshots at 1366×768 and 1920×1080, and no console errors.
   - Sound and reduced-motion pass.
-- [ ] **T06 Deploy.**
+- [x] **T06 Deploy.**
   - A public repo `becodeb/chatarras`, a Coolify app on `https://chatarras.becode.com.ar`, a health check, and an e2e run against production.
 
 ## Acceptance
@@ -293,3 +293,8 @@ T03 (student UI) and T04 (projector UI), both reading `docs/api.md` and the shar
 
 - 2026-12-09 ~11:45 ART: T03 (branch ui-alumno, smoke `tools/smoke-alumno.mjs` passing, 0 console errors) and T04 (branch ui-proyector, smoke `tools/smoke-proyector.mjs` passing for 5 and 16 teams) were built in parallel worktrees and merged to main (838071d). `node --test test/*.test.mjs`: 53/53 pass.
 - 2026-12-09 ~11:50 ART: the becode VPS (coolify.becode.com.ar, 45.7.228.105) stopped answering HTTP and SSH right after the second deploy was requested, so every becode app was down. The first deploy of the placeholder had worked. Backup: the same repo is deployed on the Pi's own Coolify (app `spsidurjsns7hnwlpg9yudmk`, project EZE) at https://chatarras-pi.becode.com.ar, with a DNS-only CNAME to mastro.becode.com.ar.
+- 2026-12-09 12:10 ART: https://chatarras.becode.com.ar is served from the Pi (DNS-only CNAME to mastro.becode.com.ar), because the becode VPS is still down. The production e2e (`~/.cache/chatarras-e2e/prod2.js`: projector plus 2 teams, a bot fight, a box, a class challenge seen on both screens) passed with 0 console errors, and the room was reset afterwards. T05 is partial: the local smokes cover all phases, but only that subset ran against production, and sound and real classroom devices were not checked.
+
+## Next step
+
+Real class at 13:30 ART. Afterwards, collect the teacher's feedback. When the VPS is back, decide whether to move the DNS back to it (see memory chatarras-project).
