@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Choque de Chatarras - Demo</title>
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat+Brush&family=Patrick+Hand&display=swap">
+<style>
+:root{color-scheme:light;--paper:#FBF8EE;--grid:#cfe1f1;--ink:#2A2833;--ink2:#5d5a68;--hl:#FFE14D;--red:#E5484D;--blue:#3E7BFA;--green:#30A46C;
+--fd:'Caveat Brush','Comic Sans MS',cursive;--fb:'Patrick Hand','Comic Sans MS',system-ui,sans-serif;
+--blob:255px 15px 225px 15px/15px 225px 15px 255px;--blob2:18px 24px 16px 26px/26px 16px 24px 18px}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background-color:var(--paper);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:28px 28px;color:var(--ink);font:18px/1.25 var(--fb)}
+h1,h2,h3{font-family:var(--fd);font-weight:400;line-height:1.05;margin:0}
+p{margin:3px 0}
+button,a.btn{font:inherit;color:var(--ink);cursor:pointer;text-decoration:none}
+button:focus-visible,a:focus-visible,select:focus-visible{outline:3px dashed var(--ink);outline-offset:3px}
+.wrap{max-width:1240px;margin:0 auto;padding:14px 22px 24px}
+header{display:flex;align-items:baseline;gap:16px;flex-wrap:wrap}
+header h1{font-size:44px;transform:rotate(-1deg)}
+header .tag{font:26px/1 var(--fd);background:var(--hl);border:3px solid var(--ink);border-radius:var(--blob);padding:5px 16px 3px;box-shadow:2px 2px 0 var(--ink)}
+header p{color:var(--ink2);flex:1 1 320px}
+.card{background:#fff;border:3px solid var(--ink);border-radius:var(--blob2);box-shadow:3px 3px 0 var(--ink);padding:12px 14px}
+.card h2{font-size:28px;margin-bottom:4px}
+.card .why{color:var(--ink2);font-size:17px;margin-bottom:8px}
+.btn{font:24px/1 var(--fd);border:3px solid var(--ink);background:var(--hl);padding:9px 16px 7px;border-radius:var(--blob);box-shadow:3px 3px 0 var(--ink);display:inline-flex;align-items:center;justify-content:center;transition:transform .08s,box-shadow .08s}
+.btn:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 var(--ink)}
+.btn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
+.btn.alt{background:#fff}
+.btn.go{background:#7CE0A3}
+.btn.warn{background:#FF9A9A}
+.btn.big{font-size:32px;padding:16px 22px 13px}
+.btn.sm{font-size:21px;padding:6px 12px 4px;box-shadow:2px 2px 0 var(--ink)}
+.btn:disabled{opacity:.5;cursor:default}
+.open{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:16px 0 14px}
+.open .btn{width:100%;min-height:78px;text-align:center}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:16px;align-items:start}
+.shorts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+select{font:18px var(--fb);border:3px solid var(--ink);border-radius:12px;background:#fff;padding:4px 8px;max-width:100%}
+.side{display:grid;gap:14px}
+.stat{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;font-size:20px}
+.stat b{font:24px/1.1 var(--fd);font-weight:400;text-align:right}
+.stat .live{color:var(--green)}
+.check{margin:0;padding-left:22px}
+.check li{margin:2px 0}
+.msg{min-height:24px;font-size:18px;color:var(--ink2);margin-top:8px}
+.msg.err{color:#b8323a}
+.dot{display:inline-block;width:12px;height:12px;border:2px solid var(--ink);border-radius:50%;background:#bbb;margin-right:6px;vertical-align:-1px}
+.dot.on{background:var(--green)}
+@media (max-width:1000px){.open{grid-template-columns:1fr}.cols{grid-template-columns:1fr}.shorts{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Choque de Chatarras</h1>
+    <span class="tag">Sala de prueba</span>
+    <p>Acá probás todo el juego en pocos minutos, con compañeros falsos que juegan solos. Nada de esto pasa en la clase de verdad.</p>
+  </header>
+
+  <div class="open">
+    <a class="btn big go" href="/" target="_blank" rel="noopener">Abrir pantalla de los chicos</a>
+    <a class="btn big" href="/?tab=1" target="_blank" rel="noopener">Abrir otro equipo</a>
+    <a class="btn big alt" href="/proyector.html" target="_blank" rel="noopener">Abrir proyector</a>
+  </div>
+
+  <div class="cols">
+    <div class="shorts">
+      <section class="card">
+        <h2>Compañeros falsos</h2>
+        <p class="why">Equipos de mentira que arman máquinas, pelean con robots y se desafían entre ellos y con vos.</p>
+        <div class="row">
+          <button class="btn sm" data-op="fakes" data-n="3">Sumar 3</button>
+          <button class="btn sm" data-op="fakes" data-n="8">Sumar 8</button>
+          <button class="btn sm" data-op="fakes" data-n="24">Sumar 24</button>
+          <button class="btn sm alt" data-op="clearFakes">Sacar los falsos</button>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Cajas y llaves</h2>
+        <p class="why">Para probar abrir cajas por turnos sin tener que pelear antes.</p>
+        <div class="row" style="margin-bottom:8px"><label for="who">Para:</label> <select id="who"><option value="">el último equipo real</option></select></div>
+        <div class="row">
+          <button class="btn sm" data-op="boxes" data-n="5" data-who="1">Darme 5 cajas</button>
+          <button class="btn sm" data-op="keys" data-n="10" data-who="1">Darme 10 llaves</button>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Todo desbloqueado</h2>
+        <p class="why">Todas las piezas y todos los robots vencidos: aparece el "Robot sorpresa". Usa el mismo equipo de arriba.</p>
+        <div class="row"><button class="btn sm" data-op="unlockAll" data-who="1">Desbloquear todo</button></div>
+      </section>
+
+      <section class="card">
+        <h2>Ir a una fase</h2>
+        <p class="why">Salta directo: llegada, liga, contra la clase, torneo o premios.</p>
+        <div class="row">
+          <button class="btn sm alt" data-op="phase" data-phase="llegada">Llegada</button>
+          <button class="btn sm alt" data-op="phase" data-phase="liga">Liga</button>
+          <button class="btn sm alt" data-op="phase" data-phase="clase">Clase</button>
+          <button class="btn sm alt" data-op="phase" data-phase="torneo">Torneo</button>
+          <button class="btn sm alt" data-op="phase" data-phase="premios">Premios</button>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Torneo</h2>
+        <p class="why">La cuenta regresiva aparece en las pantallas y en el proyector. Con "ya" arranca el bracket enseguida.</p>
+        <div class="row">
+          <button class="btn sm" data-op="torneoIn" data-seconds="180">Torneo en 3 minutos</button>
+          <button class="btn sm go" data-op="torneoNow">Empezar torneo ya</button>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Empezar de cero</h2>
+        <p class="why">Borra todos los equipos, las peleas y el torneo, y vuelve a Llegada.</p>
+        <div class="row"><button class="btn sm warn" data-op="reset" data-confirm="1">Reiniciar la sala</button></div>
+      </section>
+      <p class="msg" id="msg" style="grid-column:1/-1" role="status"></p>
+    </div>
+
+    <aside class="side">
+      <section class="card">
+        <h2>Cómo va</h2>
+        <div class="stat">
+          <span>Fase</span><b id="s-phase">-</b>
+          <span>Equipos reales</span><b id="s-real">-</b>
+          <span>Equipos falsos</span><b id="s-fakes">-</b>
+          <span>Peleas en vivo</span><b id="s-fights">-</b>
+          <span>Torneo</span><b id="s-torneo">-</b>
+        </div>
+        <p class="why" style="margin-top:6px"><span class="dot" id="s-dot"></span><span id="s-conn">conectando...</span></p>
+      </section>
+      <section class="card">
+        <h2>Qué probar</h2>
+        <ol class="check">
+          <li>Armar la máquina</li>
+          <li>Abrir caja por turnos</li>
+          <li>SÚPER con A, L y B</li>
+          <li>Pelear robots</li>
+          <li>Desafiar a un compañero</li>
+          <li>Ver el proyector en vivo</li>
+          <li>La cuenta regresiva</li>
+          <li>El torneo en paralelo</li>
+          <li>Los premios</li>
+        </ol>
+      </section>
+    </aside>
+  </div>
+</div>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const PHASES = { llegada: 'Llegada', liga: 'Liga de robots', clase: 'Contra la clase', torneo: 'Torneo', premios: 'Premios' };
+  const TORNEO = { pit: 'cajas', fighting: 'peleando', gap: 'entre peleas', done: 'terminó' };
+  let msgTimer = null;
+
+  function say(text, err) {
+    const m = $('msg');
+    m.textContent = text;
+    m.className = err ? 'msg err' : 'msg';
+    clearTimeout(msgTimer);
+    msgTimer = setTimeout(() => { m.textContent = ''; }, 5000);
+  }
+
+  function show(s) {
+    $('s-phase').textContent = PHASES[s.phase] || s.phase;
+    $('s-real').textContent = s.real;
+    $('s-fakes').textContent = s.fakes;
+    const live = s.fights.length;
+    $('s-fights').textContent = live;
+    $('s-fights').className = live ? 'live' : '';
+    let t = '-';
+    if (s.tournament) t = TORNEO[s.tournament.state] || s.tournament.state;
+    else if (s.next && s.next.at > Date.now() - 5000) {
+      const left = Math.max(0, Math.round((s.next.at - s.serverNow) / 1000));
+      t = `en ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
+    }
+    $('s-torneo').textContent = t;
+    const sel = $('who');
+    const keep = sel.value;
+    const real = s.teams.filter((x) => !x.fake);
+    const sig = real.map((x) => x.id + x.name).join('|');
+    if (sel.dataset.sig !== sig) {
+      sel.dataset.sig = sig;
+      sel.innerHTML = '<option value="">el último equipo real</option>' + real.map((x) => `<option value="${x.id}">${x.name.replace(/[<>&"]/g, '')}</option>`).join('');
+      if (real.some((x) => x.id === keep)) sel.value = keep;
+    }
+  }
+
+  async function poll() {
+    try {
+      const r = await fetch('/api/demo', { cache: 'no-store' });
+      const j = await r.json();
+      if (!j.ok) throw new Error('bad');
+      show({ serverNow: Date.now(), ...j });
+      $('s-dot').className = 'dot on';
+      $('s-conn').textContent = 'conectado';
+    } catch {
+      $('s-dot').className = 'dot';
+      $('s-conn').textContent = 'sin conexión con el servidor';
+    }
+  }
+
+  document.addEventListener('click', async (e) => {
+    const b = e.target.closest('button[data-op]');
+    if (!b) return;
+    if (b.dataset.confirm && !confirm('Se borran todos los equipos. ¿Seguro?')) return;
+    const body = { op: b.dataset.op };
+    if (b.dataset.n) body.n = Number(b.dataset.n);
+    if (b.dataset.seconds) body.seconds = Number(b.dataset.seconds);
+    if (b.dataset.phase) body.phase = b.dataset.phase;
+    if (b.dataset.who && $('who').value) body.teamId = $('who').value;
+    b.disabled = true;
+    try {
+      const r = await fetch('/api/demo', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      const j = await r.json();
+      if (j.ok) say('Listo.'); else say(j.message || 'No se pudo.', true);
+    } catch {
+      say('No hay conexión con el servidor.', true);
+    }
+    b.disabled = false;
+    poll();
+  });
+
+  poll();
+  setInterval(poll, 2000);
+})();
+</script>
+</body>
+</html>

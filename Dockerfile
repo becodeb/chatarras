@@ -1,6 +1,7 @@
 FROM node:22-alpine
 WORKDIR /app
 COPY server.mjs ./server.mjs
+COPY demo.mjs ./demo.mjs
 COPY public ./public
 # Cache-bust local assets (Cloudflare caches js/css for hours): __V__ becomes the build timestamp.
 RUN V=$(date +%s) && find /app/public -type f \( -name "*.html" -o -name "*.js" -o -name "*.css" \) -exec sed -i "s/__V__/$V/g" {} + \

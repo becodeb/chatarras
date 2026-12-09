@@ -16,6 +16,8 @@ import { createFight, step, summarize, hint as simHint, stats as buildStats, MAX
 const FAST = process.env.FAST === '1';
 const PORT = Number(process.env.PORT) || 3000;
 const DATA_DIR = process.env.DATA_DIR || '';
+// Demo instance (a second deploy for the teacher to try every mechanic): see demo.mjs. Off in the real class.
+const DEMO = process.env.DEMO === '1';
 const PUBLIC = path.resolve(path.dirname(new URL(import.meta.url).pathname), 'public');
 
 // Every wall-clock constant in one place. FAST=1 shrinks them for the tests; TICK_MS overrides the tick.
@@ -170,7 +172,7 @@ function ownersOf(n) {
 const slotsUnlocked = (t) => Object.fromEntries(Object.entries(SLOT_UNLOCK_WINS).map(([s, n]) => [s, t.botsBeaten >= n]));
 const isBusy = (t) => t.fightId != null;
 const isProtected = (t) => t.protectedUntil > now();
-const isConnected = (t) => [...clients].some((c) => c.teamId === t.id);
+const isConnected = (t) => t.fake === true || [...clients].some((c) => c.teamId === t.id);
 const cleanCfg = (cfg) => Object.fromEntries(SLOTS.map((s) => [s, cfg[s]]));
 
 function addFeed(text, kind = 'info', teams = []) {
@@ -1007,6 +1009,7 @@ function computeAwards() {
 function setPhase(name) {
   if (!PHASE_IDS.includes(name)) fail(400, 'bad_phase', 'Esa fase no existe.');
   if (name === room.phase) return;
+  room.demoNext = null; // demo only: a manual phase change cancels a fake countdown
   const old = room.phase;
   room.phase = name;
   room.phaseStartedAt = now();
@@ -1279,12 +1282,13 @@ function nextBoundary() {
 }
 
 function scheduleInfo() {
-  return { auto: room.auto, next: nextBoundary(), start: classDay(now()).start, startLabel: fmtHM(classDay(now()).start) };
+  return { auto: room.auto, next: room.demoNext || nextBoundary(), start: classDay(now()).start, startLabel: fmtHM(classDay(now()).start) };
 }
 
 /** Where the phase countdown points: the next real boundary when auto, else the nominal length. */
 function endsAtFor(name) {
   const nominal = now() + PHASES[PHASE_IDS.indexOf(name)].seconds * 1000;
+  if (room.demoNext && name === 'clase') return room.demoNext.at;
   if (!room.auto || name === 'torneo' || name === 'premios') return nominal;
   const nb = nextBoundary();
   return nb ? nb.at : nominal;
@@ -1501,6 +1505,13 @@ const server = http.createServer(async (req, res) => {
       return res.end('ok');
     }
     if (p === '/events' && req.method === 'GET') return handleEvents(req, res, url);
+    if (p === '/api/demo' && !DEMO) fail(404, 'bad_action', 'Acción desconocida.');
+    if (p === '/api/demo' && req.method === 'GET') return sendJson(res, 200, { ok: true, ...actions.demo({ op: 'status' }) });
+    if (p === '/demo' || p === '/demo/' || p === '/demo.html') {
+      if (DEMO) return serveStatic(req, res, '/demo.html');
+      res.writeHead(302, { Location: 'https://chatarras-demo.becode.com.ar/demo', 'Cache-Control': 'no-store' });
+      return res.end();
+    }
     if (p === '/api/state' && req.method === 'GET') {
       let c;
       if (url.searchParams.get('role') === 'proyector') c = { role: 'proyector' };
@@ -1530,6 +1541,14 @@ const server = http.createServer(async (req, res) => {
 });
 
 load();
+if (DEMO) {
+  // Loaded lazily so the real class never needs the file.
+  const { initDemo } = await import('./demo.mjs');
+  actions.demo = initDemo({
+    room, actions, fights, T, FAST, ApiError, fail, now, rand, shuffle, teamName,
+    makeTeam, addFeed, addBox, addKey, touch, setPhase, removeTeam, isBusy, isProtected,
+  });
+}
 runSchedule(true);
 if (room.phase !== 'torneo' && room.phase !== 'premios') room.phaseEndsAt = endsAtFor(room.phase);
 setInterval(() => runSchedule(false), T.schedTick).unref();

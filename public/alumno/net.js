@@ -1,10 +1,18 @@
 // Talking to the server: session in localStorage, POST actions and the SSE stream.
 const KEY = 'chatarras.session';
+// `/?tab=1` (demo page): every such tab keeps its own team in sessionStorage; the default stays localStorage.
+const store = (() => {
+  try {
+    return new URLSearchParams(location.search).get('tab') ? sessionStorage : localStorage;
+  } catch {
+    return localStorage;
+  }
+})();
 
 export const session = {
   load() {
     try {
-      const s = JSON.parse(localStorage.getItem(KEY) || 'null');
+      const s = JSON.parse(store.getItem(KEY) || 'null');
       return s && s.teamId && s.token ? s : null;
     } catch {
       return null;
@@ -12,12 +20,12 @@ export const session = {
   },
   save(s) {
     try {
-      localStorage.setItem(KEY, JSON.stringify(s));
+      store.setItem(KEY, JSON.stringify(s));
     } catch {}
   },
   clear() {
     try {
-      localStorage.removeItem(KEY);
+      store.removeItem(KEY);
     } catch {}
   },
 };
