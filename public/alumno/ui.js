@@ -1,5 +1,5 @@
 // Small DOM and drawing helpers for the student screen. All icons are inline SVG: no emojis.
-import { tokenSVG } from '../shared/arena.js?v=__V__';
+import { tokenSVG, machineCrop } from '../shared/arena.js?v=__V__';
 import { machineSVG } from '../game/draw.js?v=__V__';
 
 export { tokenSVG };
@@ -22,10 +22,10 @@ export const kidTag = (kid, size = 22) => `<span class="kt" style="--kc:${kid.he
 
 /** A machine drawn with tighter margins, so it looks big in its box. */
 export function machine(cfg, look, opts = {}) {
-  const s = machineSVG(cfg, look, opts);
   const big = opts.big || (look && look.big);
-  const vb = big ? '-20 -92 280 250' : '-12 -64 262 222';
-  return s.replace(/viewBox="[^"]+"/, `viewBox="${vb}"`);
+  const s = machineSVG(cfg, look, opts);
+  const crop = machineCrop(cfg, { flip: !!opts.flip, big: !!big });
+  return s.replace(/viewBox="[^"]+"/, `viewBox="${crop.vb}"`);
 }
 
 const S = (inner, vb = '0 0 24 24', cls = 'ic') => `<svg class="${cls}" viewBox="${vb}" aria-hidden="true">${inner}</svg>`;

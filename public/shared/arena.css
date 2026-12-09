@@ -31,7 +31,7 @@
 .ar-bar i.low{background:#E5484D}
 .ar-hp.right .ar-bar i{margin-left:auto}
 .ar-world{position:absolute;inset:0;z-index:2}
-.ar-m{position:absolute;bottom:6%;width:calc(var(--len,22)*var(--pxlen));transform:translateX(-50%);will-change:left}
+.ar-m{position:absolute;bottom:8%;width:calc(var(--len,22)*var(--pxlen));transform:translateX(-50%);will-change:left}
 .ar-mi{width:100%}
 .ar-mi svg.mach{width:100%;height:auto;display:block;overflow:visible}
 .ar-mi.hit-l{animation:ar-hit-l .32s}

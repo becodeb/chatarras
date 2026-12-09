@@ -46,6 +46,19 @@ function injectStyles() {
   }
 }
 
+/**
+ * ViewBox that crops the empty margins of machineSVG (which is drawn on a 300x244 canvas).
+ * Tall machines (roof weapon, Torre, big boss) keep room above; mirrored ones shift in x.
+ * Returns {vb, w, h}.
+ */
+export function machineCrop(cfg, { flip = false, big = false } = {}) {
+  const tall = big || (cfg && ((cfg.techo && cfg.techo !== 'nada') || cfg.cuerpo === 'torre'));
+  if (big) return { vb: '-40 -92 300 250', w: 300, h: 250 };
+  const x0 = flip ? -46 : -14;
+  const y0 = tall ? -62 : 4;
+  return { vb: `${x0} ${y0} 280 ${158 - y0}`, w: 280, h: 158 - y0 };
+}
+
 /** The kid token: a circle, triangle or square in the kid's colour, as a small SVG string. */
 export function tokenSVG(shape, color, size = 22) {
   const s = `fill="${color}" stroke="${INK}" stroke-width="3" stroke-linejoin="round"`;
@@ -107,7 +120,7 @@ export function createArena(el, opts = {}) {
   const wallEls = { l: el.querySelector('.ar-wall.l'), r: el.querySelector('.ar-wall.r') };
 
   const sides = {};
-  for (const s of ['a', 'b']) {
+  for (const s of [leftSide, rightSide]) {
     const info = opts[s] || {};
     const isLeft = s === leftSide;
     const flip = (s === 'b') !== (view === 'b');
@@ -115,7 +128,6 @@ export function createArena(el, opts = {}) {
     wrap.className = `ar-m ${isLeft ? 'left' : 'right'}`;
     wrap.innerHTML = '<div class="ar-mi"></div>';
     world.appendChild(wrap);
-    const kids = info.kids && info.kids.length ? info.kids : (info.names || []).map((n) => ({ name: n }));
     const tokens = (info.kids || []).map((k) => tokenSVG(k.shape, k.hex || k.color, 26)).join('');
     const box = document.createElement('div');
     box.className = `ar-hp ${isLeft ? 'left' : 'right'}`;
@@ -125,9 +137,8 @@ export function createArena(el, opts = {}) {
       s, info, isLeft, flip, wrap, inner: wrap.firstChild, bar: box.querySelector('.ar-bar i'), box,
       len: info.len || 22, hpMax: info.hpMax || 1, hpSeen: 1,
       x: s === 'a' ? 20 : 80, from: s === 'a' ? 20 : 80, to: s === 'a' ? 20 : 80,
-      key: '', last: null, kids,
+      key: '', last: null,
     };
-    void kids;
   }
   const dx = (s, x) => (view === 'b' ? 100 - x : x); // display x from sim x (same for both sides)
   let t0 = performance.now();
@@ -144,14 +155,16 @@ export function createArena(el, opts = {}) {
     return id;
   };
 
+  const tallArena = ['a', 'b'].some((q) => machineCrop(opts[q] && opts[q].cfg, { big: !!(opts[q] && opts[q].big) }).h > 160);
   function layout() {
     const r = el.getBoundingClientRect();
     const W = r.width || 800;
     const H = r.height || W / 2.5;
     el.style.setProperty('--u', `${W / 100}px`);
     const maxLen = Math.max(sides.a.len, sides.b.len, 18);
-    const byW = (1.7 * W) / 100; // px per length unit
-    const byH = (H * 0.7 * 300) / 244 / maxLen;
+    const byW = (1.95 * W) / 100; // px per length unit: a body is a bit narrower than its physical length
+    const ch = tallArena ? 220 : 154;
+    const byH = (H * 0.64 * 280) / ch / maxLen;
     el.style.setProperty('--pxlen', `${Math.min(byW, byH).toFixed(2)}px`);
     for (const S of Object.values(sides)) S.wrap.style.setProperty('--len', S.len);
   }
@@ -163,9 +176,12 @@ export function createArena(el, opts = {}) {
     const key = [(f.broken || []).join('.'), f.flipped ? 1 : 0, f.superOn ? 1 : 0].join('|');
     if (key === S.key) return;
     S.key = key;
-    S.inner.innerHTML = machineSVG(S.info.cfg, S.info.look || {}, {
-      flip: S.flip, broken: f.broken || [], flipped: !!f.flipped, superOn: !!f.superOn, big: !!S.info.big,
+    const big = !!S.info.big;
+    const svg = machineSVG(S.info.cfg, S.info.look || {}, {
+      flip: S.flip, broken: f.broken || [], flipped: !!f.flipped, superOn: !!f.superOn, big,
     });
+    const crop = machineCrop(S.info.cfg, { flip: S.flip, big });
+    S.inner.innerHTML = svg.replace(/viewBox="[^"]+"/, `viewBox="${crop.vb}"`);
     S.inner.classList.toggle('flipped', !!f.flipped);
   }
   drawSide(sides.a, { broken: [] });

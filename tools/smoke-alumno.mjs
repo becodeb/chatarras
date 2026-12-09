@@ -277,6 +277,12 @@ try {
     await sleep(30);
   }
   await teacher({ action: 'phase', phase: 'premios' });
+  // a tournament fight may still be running: let it finish and close its card
+  for (let i = 0; i < 400 && (await pA.isVisible('.fv')); i++) {
+    if (await pA.$('[data-act="closefight"]')) await pA.click('[data-act="closefight"]').catch(() => {});
+    else for (const k of ['a', 'l', 'b']) await pA.keyboard.press(k);
+    await sleep(50);
+  }
   await pA.waitForSelector('.prem', { state: 'visible', timeout: 5000 });
   await sleep(800);
   await shot(pA, 'premios-A');

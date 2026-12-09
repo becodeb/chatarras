@@ -230,7 +230,7 @@ body.in .notus{display:block}
 /* ---- fight overlay */
 .fv{position:fixed;inset:0;z-index:90;background-color:var(--paper);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:28px 28px;display:flex;flex-direction:column;gap:8px;padding:10px 14px 12px}
 .fv-top{flex:none;position:relative;display:flex;flex-direction:column;align-items:center;gap:6px}
-.fv-vs{display:flex;align-items:center;justify-content:center;gap:16px;font:clamp(28px,3.4vw,44px)/1 var(--fd)}
+.fv-vs{display:flex;align-items:center;justify-content:space-between;width:100%;padding:0 6px;gap:16px;font:clamp(28px,3.4vw,44px)/1 var(--fd)}
 .fv-team{display:inline-flex;align-items:center;gap:6px;background:#fff;border:3px solid var(--ink);border-radius:var(--blob);padding:5px 16px 2px;box-shadow:3px 3px 0 var(--ink)}
 .fv-team b{font-weight:400}
 .fv-banner{position:absolute;left:50%;top:-4px;transform:translateX(-50%) rotate(-2deg);z-index:12;background:var(--red);color:#fff;font:clamp(46px,6.4vw,92px)/1 var(--fd);padding:12px 44px 4px;border:5px solid var(--ink);border-radius:var(--blob);box-shadow:7px 7px 0 var(--ink);white-space:nowrap;-webkit-text-stroke:2px var(--ink);paint-order:stroke fill;animation:bn 3s ease-out forwards;pointer-events:none}
@@ -338,3 +338,16 @@ body.in .notus{display:block}
 .p1 .pod-step{height:200px;background:#FFC53D}.p2 .pod-step{height:140px;background:#d6d3dc}.p3 .pod-step{height:100px;background:#e0a870}
 .prem-art{height:180px;display:grid;place-items:center;margin-top:6px}
 .prem-art svg{height:100%;width:auto;aspect-ratio:262/222}
+
+.fv .ar-name{display:none}
+.fv .ar-hud{top:calc(var(--u)*1.2)}
+.rit-art{grid-template-rows:170px}
+.rit-art>div{height:170px;position:relative}
+.bx-who{background:#fff;color:var(--ink);border-color:var(--kc);-webkit-text-stroke:0}
+.bx-who b{color:var(--kc)}
+.bc-name{margin-top:5px}
+
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+  .bx-rays{animation:none!important}
+}

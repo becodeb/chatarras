@@ -172,6 +172,7 @@ function onState(d) {
 }
 
 function phaseBanner(d) {
+  if (fightView && fightView.active()) return;
   const ph = (d.phases || []).find((p) => p.id === d.phase);
   sfx.unlock();
   const el = document.createElement('div');
@@ -184,6 +185,7 @@ function phaseBanner(d) {
 
 function onFightStart(p) {
   closeRitual();
+  document.querySelectorAll('.phasebanner').forEach((n) => n.remove());
   if (boxView.isOpen()) boxView.close();
   fightView.start(p);
 }
