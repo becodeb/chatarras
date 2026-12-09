@@ -244,7 +244,7 @@ export function torneo(S, ctx) {
         const team = S.teamById.get(champ);
         const label = (tn.labels || {})[champ] || (team && team.name) || '';
         const names = team ? nm(team) : esc(label);
-        const o = setOverlay('done:' + champ, `<div class="champ">${trophy()}<h2>${champ ? '¡Campeones del torneo!' : 'Torneo terminado'}</h2><div class="who">${names}</div>${team ? `<div class="mw">${machine(team)}</div>` : ''}</div>`);
+        const o = setOverlay('done:' + champ, `<div class="champ">${trophy()}<h2>${champ ? (team && team.names.length === 1 ? '¡Campeón del torneo!' : '¡Campeones del torneo!') : 'Torneo terminado'}</h2><div class="who">${names}</div>${team ? `<div class="mw">${machine(team)}</div>` : ''}</div>`);
         if (o && !champDone && champ) { champDone = true; confetti(o, 140); sfx.fanfare(); }
       } else if (tn.state === 'pit') {
         const secs = Math.max(0, Math.ceil(leftMs / 1000));
