@@ -694,8 +694,8 @@ function finishFight(f) {
   else addFeed(`${W.name} ${verb} ${L.name}`, f.kind, f.teamIds);
   if (f.kind === 'bot') {
     for (const side of ['a', 'b']) {
-      if (rewards[side]?.botUnlocked) addFeed(`${f.sides[side].name} desbloqueó a ${BOTS[f.sides[side === 'a' ? 'b' : 'a'].bot + 1]?.name || 'el final'}`, 'unlock', f.teamIds);
-      for (const s of rewards[side]?.newSlots || []) addFeed(`${f.sides[side].name} abrió el lugar ${s === 'techo' ? 'de arriba' : 'de atrás'}`, 'unlock', f.teamIds);
+      if (rewards[side]?.botUnlocked) addFeed(`${f.sides[side].name} ${(f.sides[side].kids || []).length > 1 ? 'ya pueden pelear' : 'ya puede pelear'} contra ${BOTS[f.sides[side === 'a' ? 'b' : 'a'].bot + 1]?.name || 'el final'}`, 'unlock', f.teamIds);
+      for (const s of rewards[side]?.newSlots || []) addFeed(`${f.sides[side].name} ${(f.sides[side].kids || []).length > 1 ? 'abrieron' : 'abrió'} el lugar ${s === 'techo' ? 'de arriba' : 'de atrás'}`, 'unlock', f.teamIds);
     }
   }
 
