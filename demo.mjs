@@ -89,11 +89,12 @@ export function initDemo(ctx) {
   function act(t) {
     const tok = { token: t.token };
     const r = Math.random();
-    if (r < 0.2) {
+    const botShare = room.phase === 'clase' ? 0.3 : 0.65; // in clase the projector only shows classmate fights
+    if (r < 0.15) {
       call('config', { ...tok, cfg: randomCfg(t), ...(rand(3) === 0 ? { look: randomLook() } : {}) });
       return;
     }
-    if (r < 0.65) {
+    if (r < botShare) {
       const bot = rand(2) ? t.botsBeaten : rand(t.botsBeaten + 1);
       if (call('fightBot', { ...tok, bot })) return;
     }
@@ -113,7 +114,7 @@ export function initDemo(ctx) {
     }
     if (room.phase === 'liga' || room.phase === 'clase') {
       const idle = shuffle(list.filter((t) => !ctx.isBusy(t)));
-      for (const t of idle.slice(0, Math.max(1, Math.ceil(list.length / 8)))) act(t);
+      for (const t of idle.slice(0, Math.max(1, Math.ceil(list.length / 4)))) act(t);
     }
     loopTimer = setTimeout(loop, LOOP_MS());
     loopTimer.unref?.();
