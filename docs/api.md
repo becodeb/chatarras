@@ -242,7 +242,7 @@ Also sent on (re)connect with `resume: true` and the remaining `countdownMs`.
 
 - `reason`: `ko` or `time` (higher health ratio wins at 45 s).
 - `rewards[side]` is null for a bot or a removed team. `box` and `key` are what this fight added (`box` already includes a key pair turning into a box;
-  winning a bot gives 1 box). `botUnlocked` is true when this win opened the next bot (`botsBeaten` grew). `newSlots` lists slots that just opened
+  beating a new bot gives 1 box; re-beating an old bot gives 1 key). `botUnlocked` is true when this win opened the next bot (`botsBeaten` grew). `newSlots` lists slots that just opened
   (`techo`, `atras`): celebrate. `keys`/`boxes` are the team totals after the fight. Tournament fights give all zeros.
 - `hint` is for the loser (null when a bot lost, for the winner, and in tournament fights): `side` is the losing side, `slot` the counter part's slot,
   `kid` the owner of that slot (use it to write "Tomi puede ..."). The server prefers a counter the team can already use.
@@ -281,7 +281,7 @@ Errors: `400 bad_config` (unknown part or part in the wrong slot, `cuerpo`/`rued
 
 Request `{ "token": "...", "bot": 0 }`. Only in phases `liga` and `clase`. Reply `{ "ok": true, "fightId": 7 }`; the team then receives `fightStart` (kind `bot`).
 Errors: `409 wrong_phase`, `400 bad_bot` (not an integer 0..6), `403 bot_locked` (`bot > botsBeaten`), `409 busy_self`.
-Rewards: any win gives a box; beating bot `botsBeaten` for the first time also raises `botsBeaten`. A loss gives a key (2 keys make a box) and a hint.
+Rewards: beating bot `botsBeaten` for the first time gives a box and raises `botsBeaten`; re-beating an old bot gives a key. A loss gives a key (2 keys make a box) and a hint.
 
 ### `challenge`
 

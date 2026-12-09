@@ -640,12 +640,17 @@ function finishFight(f) {
 
     if (f.kind === 'bot') {
       if (won) {
-        r.box += 1;
-        addBox(t, 1);
         t.stats.botWins += 1;
         if (f.sides.b.bot === t.botsBeaten && t.botsBeaten < BOTS.length) {
+          // First win against this bot: a full box and the next bot.
+          r.box += 1;
+          addBox(t, 1);
           t.botsBeaten += 1;
           r.botUnlocked = true;
+        } else {
+          // Re-beating an old bot only gives a key, so boxes can't be farmed.
+          r.key += 1;
+          r.box += addKey(t);
         }
       } else {
         r.key += 1;
