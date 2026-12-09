@@ -144,7 +144,7 @@ function renderToolbar() {
   const next = PHASES[i + 1];
   const tn = S.tour;
   const inT = S.phase === 'torneo';
-  const sig = JSON.stringify([collapsed, i, inT && tn && tn.state, menuOpen, audio.isMuted(), audio.isRunning(), armed, menuOpen ? S.teams.map((t) => t.id + t.name) : 0]);
+  const sig = JSON.stringify([S.teams.length, collapsed, i, inT && tn && tn.state, menuOpen, audio.isMuted(), audio.isRunning(), armed, menuOpen ? S.teams.map((t) => t.id + t.name) : 0]);
   if (tb._sig === sig) return;
   tb._sig = sig;
   const pitOn = inT && tn && tn.state === 'pit';

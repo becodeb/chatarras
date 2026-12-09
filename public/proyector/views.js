@@ -1,6 +1,6 @@
 // The five phase views. Each view: { el, update(S), fight(type, f, msg), cheer(msg), destroy() }.
 import { esc, namesHTML, token, kidOf, machine, logo, trophy, heart, star, teamLabel, icons } from './art.js?v=__V__';
-import { h, sync, setHTML, fmtClock, confetti, feedBlock, makeArena, reduced } from './util.js?v=__V__';
+import { h, sync, setHTML, fmtClock, confetti, feedBlock, makeArena, reduced, colsFor } from './util.js?v=__V__';
 import { sfx } from './audio.js?v=__V__';
 
 const BOT_COUNT = 7;
@@ -61,6 +61,7 @@ export function liga(S) {
     update(S) {
       const n = S.teams.length;
       grid.classList.toggle('dense', n > 12);
+      grid.style.setProperty('--cols', Math.min(colsFor(n), 6));
       sync(grid, S.teams, (t) => t.id,
         () => h('<div class="card lc"><div class="nms"></div><div class="mw"></div><div class="dots"></div><div class="meta"></div></div>'),
         (c, t) => {
@@ -318,7 +319,7 @@ export function premios(S, ctx) {
 
   function awardsHTML(S) {
     const aw = S.awards || [];
-    return `<div class="sec bigsec">Premios para todos</div><div class="awards">${aw.map((a) => {
+    return `<div class="sec bigsec">Premios para todos</div><div class="awards" style="--cols:${colsFor(aw.length)}">${aw.map((a) => {
       const t = S.teamById.get(a.teamId);
       return `<div class="card aw hidden"><div class="ti">${esc(a.title)}</div><div class="mw">${t ? machine(t) : ''}</div><div class="nms">${t ? nm(t) : ''}</div><div class="ds">${esc(a.reason || '')}</div></div>`;
     }).join('')}</div>`;

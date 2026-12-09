@@ -78,7 +78,7 @@ export function feedBlock(title = 'Lo que pasa') {
       const items = [...(feed || [])].reverse().slice(0, 14);
       const maxId = items.reduce((m, f) => Math.max(m, f.id), -1);
       const fresh = new Set(items.filter((f) => f.id > lastId).map((f) => f.id));
-      sync(ul, items, (f) => f.id, (f) => h(`<li class="k-${esc(f.kind)} ${FEED_KIND[f.kind] || ''}">${esc(f.text)}</li>`), (li, f) => li.classList.toggle('new', fresh.has(f.id) && !first));
+      sync(ul, items, (f) => f.id, (f) => h(`<li class="k-${esc(f.kind)} ${FEED_KIND[f.kind] || ''}">${esc(f.text)}</li>`), (li, f) => { const isNew = fresh.has(f.id) && !first; li.classList.toggle('new', isNew); if (isNew) setTimeout(() => li.classList.remove('new'), 3500); });
       if (!items.length && !ul.querySelector('.none')) ul.innerHTML = '<li class="none">Todavía no pasó nada.</li>';
       if (items.length) ul.querySelector('.none')?.remove();
       if (!first && fresh.size && onNew) onNew([...fresh].length, items.filter((f) => fresh.has(f.id)));
@@ -120,3 +120,8 @@ export function makeArena(el, f, { big = false, onEvent = null } = {}) {
 
 export const teamName = (t) => (t ? t.name || (t.names || []).join(', ') : '');
 export { machine };
+
+/** Columns for a grid of n cards, so a few cards grow big and many cards still fit. */
+export function colsFor(n) {
+  return n <= 5 ? Math.max(n, 3) : n <= 8 ? 4 : n <= 15 ? 5 : n <= 24 ? 6 : 8;
+}

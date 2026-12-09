@@ -33,7 +33,8 @@ async function main() {
   for (let i = 0; i < 50; i++) { try { if ((await fetch(BASE + '/health')).ok) break; } catch {} await sleep(100); }
   browser = await chromium.launch({ executablePath: '/usr/bin/chromium', args: ['--disable-gpu', '--no-sandbox'] });
   const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
-  page.on('console', (m) => { if (m.type() === 'error') errors.push('console: ' + m.text()); });
+  page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errors.push('console: ' + m.text()); });
+  page.on('response', (r) => { if (r.status() >= 400) errors.push(`http ${r.status()} ${r.url()}`); });
   page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
   await page.goto(BASE + '/proyector', { waitUntil: 'load' });
   await page.waitForSelector('.v-llegada');
